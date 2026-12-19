@@ -52,6 +52,8 @@ header {
   padding: 12px 16px;
 }
 
+main { padding-bottom: 50vh; }
+
 .header-inner {
   display: flex;
   flex-wrap: wrap;
@@ -122,10 +124,16 @@ h2 { margin: 16px 0 8px; font-size: 17px; }
 .push-right { margin-left: auto; }
 .sub-tools { margin-top: 4px; gap: 4px 16px; }
 #edit-tools { margin-top: 12px; }
-.edit-hint { margin: 12px 0 -4px; }
+.table-top { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.table-actions { display: flex; flex: none; gap: 16px; margin-left: auto; }
+
+#image-dialog { width: fit-content; max-width: 94vw; padding: 16px; border: 0; border-radius: 12px; color: var(--ink); }
+#image-dialog::backdrop { background: rgb(0 0 0 / .5); }
+#image-dialog img { display: block; max-width: 100%; max-height: 68vh; margin: 0 auto; border: 1px solid var(--line); }
+#image-dialog p { max-width: 400px; margin: 12px 0; }
+#download-image { display: grid; place-items: center; text-decoration: none; }
 #toggle-editing { min-width: 168px; min-height: 38px; padding: 4px 11px; }
 #toggle-editing span { display: flex; align-items: center; justify-content: center; gap: 6px; }
-#view-save-status, #no-shift-message { margin-top: 8px; }
 #view-save-status:empty, #no-shift-message:empty { display: none; }
 .text-button {
   min-height: 36px;
@@ -160,7 +168,7 @@ h2 { margin: 16px 0 8px; font-size: 17px; }
   background: var(--soft);
 }
 .title-row h2 { margin: 0; font-size: 22px; }
-.setting-section + .setting-section { margin-top: 64px; padding-top: 40px; border-top: 3px solid var(--line); }
+.setting-section + .setting-section { margin-top: 20px; padding-top: 24px; border-top: 3px solid var(--line); }
 .title-row .row { flex-wrap: nowrap; white-space: nowrap; }
 
 #request-summary { margin: 0 0 12px; }
@@ -184,7 +192,7 @@ h2 { margin: 16px 0 8px; font-size: 17px; }
   width: fit-content;
   max-width: 100%;
   overflow-x: auto;
-  margin: 12px 0;
+  margin: 2px 0 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--paper);
@@ -206,7 +214,7 @@ th.name {
   position: sticky;
   left: 0;
   z-index: 1;
-  min-width: 84px;
+  min-width: 64px;
   max-width: 120px;
   padding: 0 8px;
   overflow: hidden;
@@ -214,7 +222,8 @@ th.name {
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
 }
 th.total, td.total { min-width: 48px; background: var(--soft); }
 .sunday { color: #b3261e; }
@@ -236,6 +245,43 @@ th.total, td.total { min-width: 48px; background: var(--soft); }
 td.short { background: var(--bad); color: var(--bad-ink); font-weight: 700; }
 td.over { background: var(--main-soft); color: var(--main); }
 td.count { font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* 日付を縦に並べた表。下に動かしても名前が見えるように、上に固定する */
+.table-wrap.is-vertical {
+  /* 1人分の最低の幅。全員が入るあいだは画面の幅に合わせて広がり、入らなくなると横に動かせる表になる */
+  --min-column: 28px;
+  --date-column: 60px;
+  --min-table: calc(var(--date-column) + var(--columns) * var(--min-column));
+  /* 2px は左右の枠線の分 */
+  width: min(100%, max(720px, calc(var(--min-table) + 2px)));
+  /* hidden や auto にすると名前を画面の上に固定できないので、clip にする */
+  overflow: clip;
+}
+/* 横に動かせる表では、名前の行を固定するために、縦にも表の中で動かす */
+.table-wrap.is-vertical.is-wide { overflow: auto; max-height: 85vh; }
+.is-vertical table { width: 100%; min-width: var(--min-table); table-layout: fixed; }
+.is-vertical th, .is-vertical td { min-width: 0; height: 36px; }
+.is-vertical .mark { height: 35px; }
+.is-vertical thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  max-width: none;
+  padding: 6px 2px;
+  background: var(--paper);
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.is-vertical thead th:first-child { left: 0; z-index: 2; width: var(--date-column); }
+.is-vertical tbody th { position: sticky; left: 0; }
+.is-vertical .day { background: var(--paper); }
+/* 列がせまくても長い名前が折れないように、縦書きにする。A などの英字も横に倒さない */
+.is-vertical .staff-name span { display: inline-block; writing-mode: vertical-rl; text-orientation: upright; white-space: nowrap; }
+.is-vertical thead .staff-name { font-size: 13px; }
+.is-vertical .day br { display: none; }
+.is-vertical .day span { margin-left: 6px; }
+.is-vertical tbody .name { padding: 0; font-size: 13px; }
 
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--sub); }
 .legend i {
@@ -282,6 +328,9 @@ td.count { font-size: 13px; font-variant-numeric: tabular-nums; }
   #toggle-editing { min-width: 138px; padding: 6px; font-size: 13px; }
   #toggle-editing span { gap: 3px; }
   :root { --cell: 42px; }
+  .edit-hint { font-size: 12px; }
+  .is-vertical thead th { padding: 6px 0; font-size: 11px; }
+  .table-wrap.is-vertical { --date-column: 50px; }
 }
 </style>
 </head>
@@ -359,11 +408,6 @@ td.count { font-size: 13px; font-variant-numeric: tabular-nums; }
         </span>
       </button>
     </div>
-    <div class="row">
-      <span class="note" id="view-save-status" data-save-status="shift" aria-live="polite"></span>
-      <span class="note" id="no-shift-message"></span>
-    </div>
-
     <div id="edit-tools" data-editing-only>
       <div class="row">
         <button class="button strong" id="auto-assign">シフトを自動で作る</button>
@@ -377,10 +421,18 @@ td.count { font-size: 13px; font-variant-numeric: tabular-nums; }
         <button class="text-button" id="clear-shifts">○ を全部消す</button>
         <span id="check" aria-live="polite"></span>
       </div>
-      <p class="edit-hint">マスを押すと、出勤（○）を切り替えられます。</p>
     </div>
 
-    <div class="table-wrap"><table id="shift-table"></table></div>
+    <div class="table-top">
+      <span class="note" id="view-save-status" data-save-status="shift" aria-live="polite"></span>
+      <span class="note" id="no-shift-message"></span>
+      <span class="edit-hint" data-editing-only>マスを押すと、出勤（○）を切り替えられます。</span>
+      <div class="table-actions">
+        <button class="text-button" id="open-image">画像にする</button>
+        <button class="text-button" id="toggle-direction"></button>
+      </div>
+    </div>
+    <div class="table-wrap" id="shift-table-wrap"><table id="shift-table"></table></div>
     <div class="legend">
       <span data-editing-only><i style="background:var(--off)"></i>希望休</span>
       <span data-editing-only><i style="background:var(--paid)"></i>有給</span>
@@ -392,6 +444,7 @@ td.count { font-size: 13px; font-variant-numeric: tabular-nums; }
     <h2>聞きたいことメモ</h2>
     <ul>
       <li>シフトの通常の画面でも希望休と有給って見たい？</li>
+      <li>シフトの通常の画面でも「人数/必要」（その日の出勤人数と必要な人数）って見たい？</li>
     </ul>
   </section>
 
@@ -448,6 +501,15 @@ td.count { font-size: 13px; font-variant-numeric: tabular-nums; }
     </section>
   </div>
 </main>
+
+<dialog id="image-dialog">
+  <img id="shift-image" alt="" />
+  <p class="note">スマホでは、画像を長押しすると、写真に保存したり LINE で送ったりできます。</p>
+  <div class="row">
+    <a class="button primary" id="download-image">ダウンロード</a>
+    <button class="button" id="close-image">閉じる</button>
+  </div>
+</dialog>
 
 <script id="shift-logic">
 // ここのルールを変えたら、ルール画面の「シフトを決めるためのルール」の文も同じ内容に直す
@@ -590,6 +652,9 @@ function createBestPlan(conditions) {
 // 保存先の名前。GAS に載せるときは loadData と saveData の中身をスプレッドシートの読み書きに変える
 const STORAGE_KEY = 'shift-app-mock';
 
+// 表の向きの保存先。見やすい向きは人によって違うので、GAS に載せたあとも、使っている端末にだけ保存する
+const DIRECTION_KEY = 'shift-app-direction';
+
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
 // ルール① 出せる希望の種類と、日付を押すたびに切り替わる順番
@@ -626,6 +691,7 @@ const view = {
   screen: location.hash === REQUEST_LINK ? 'request' : 'shift',
   months: { shift: getMonthFromToday(0), request: REQUEST_MONTHS[1] },
   staffId: NO_PERSON,
+  isVertical: loadIsVertical(),
   isEditing: false,
   shiftsBeforeEditing: null,
   shiftsBeforeChange: null,
@@ -640,6 +706,12 @@ function loadData() {
   } catch {
     return structuredClone(INITIAL_DATA);
   }
+}
+
+// 表の向きを選んでいなければ、スマホでは縦、パソコンでは横にする
+function loadIsVertical() {
+  const direction = localStorage.getItem(DIRECTION_KEY);
+  return direction ? direction === 'vertical' : matchMedia('(max-width: 600px)').matches;
 }
 
 function saveData(target) {
@@ -741,23 +813,52 @@ function renderShiftScreen() {
   }
   $('no-shift-message').textContent = view.isEditing || hasAnyShift(days) ? '' : `${monthLabel}のシフトは、まだできていません。`;
 
-  const rows = data.staff.map((person) => createStaffRow(person, days));
-  const headRow = createElement('tr', {},
-    createElement('th', { className: 'name', textContent: '名前' }),
-    ...days.map(({ day, weekday }) =>
-      createElement('th', { className: getWeekdayClass(weekday) }, String(day), createElement('br'), WEEKDAYS[weekday])),
-    createElement('th', { className: 'total', textContent: '出勤' }),
-    ...(view.isEditing ? [createElement('th', { className: 'total', textContent: '有給' })] : []));
-
-  $('shift-table').replaceChildren(
-    createElement('thead', {}, headRow),
-    createElement('tbody', {}, ...rows, createCountRow(days)));
+  $('open-image').hidden = view.isEditing || !hasAnyShift(days);
+  renderShiftTable(days);
   $('undo').disabled = !view.shiftsBeforeChange;
   renderCheck(days);
 }
 
-// 1人分の行を作る。休みの希望は全員に見えると気まずいので、編集中だけ出す
-function createStaffRow({ id, name }, days) {
+// 表を描く。横向きの表のマスを作り、縦向きのときは行と列を入れ替えて並べる
+function renderShiftTable(days) {
+  const rows = [
+    createHeadCells(days),
+    ...data.staff.map((person) => createStaffCells(person, days)),
+    ...(view.isEditing ? [createCountCells(days)] : []),
+  ];
+  const [headCells, ...bodyRows] = view.isVertical ? swapRowsAndColumns(rows) : rows;
+  $('shift-table').replaceChildren(
+    createElement('thead', {}, createElement('tr', {}, ...headCells)),
+    createElement('tbody', {}, ...bodyRows.map((cells) => createElement('tr', {}, ...cells))));
+
+  $('shift-table-wrap').classList.toggle('is-vertical', view.isVertical);
+  $('shift-table-wrap').style.setProperty('--columns', headCells.length - 1);
+  updateTableScroll();
+  $('toggle-direction').textContent = view.isVertical ? '横にする' : '縦にする';
+  $('toggle-direction').ariaLabel = view.isVertical ? '表を横にする' : '表を縦にする';
+}
+
+function updateTableScroll() {
+  $('shift-table-wrap').classList.toggle('is-wide', $('shift-table').offsetWidth > $('shift-table-wrap').clientWidth);
+}
+
+function swapRowsAndColumns(rows) {
+  return rows[0].map((_, index) => rows.map((row) => row[index]));
+}
+
+function createHeadCells(days) {
+  return [
+    createElement('th', { className: 'name', textContent: view.isVertical ? '日付' : '名前' }),
+    ...days.map(({ day, weekday }) =>
+      createElement('th', { className: `day ${getWeekdayClass(weekday)}` },
+        String(day), createElement('br'), createElement('span', { textContent: WEEKDAYS[weekday] }))),
+    createElement('th', { className: 'total', textContent: '出勤' }),
+    ...(view.isEditing ? [createElement('th', { className: 'total', textContent: '有給' })] : []),
+  ];
+}
+
+// 1人分のマスを作る。休みの希望は全員に見えると気まずいので、編集中だけ出す
+function createStaffCells({ id, name }, days) {
   const worked = data.shifts[id] ?? {};
   const requests = (view.isEditing && data.requests[id]) || {};
   const streakTypes = {};
@@ -787,13 +888,14 @@ function createStaffRow({ id, name }, days) {
     return createElement('td', {}, mark);
   });
 
-  return createElement('tr', {},
-    createElement('th', { className: 'name', textContent: name }),
+  return [
+    createElement('th', { className: 'name staff-name' }, createElement('span', { textContent: name })),
     ...cells,
     createElement('td', { className: 'total', textContent: days.filter(({ key }) => worked[key]).length }),
     ...(view.isEditing
       ? [createElement('td', { className: 'total', textContent: days.filter(({ key }) => requests[key] === 'paid').length })]
-      : []));
+      : []),
+  ];
 }
 
 function countWorkers(key) {
@@ -804,7 +906,7 @@ function hasAnyShift(days) {
   return days.some(({ key }) => countWorkers(key) > 0);
 }
 
-function createCountRow(days) {
+function createCountCells(days) {
   const isStarted = hasAnyShift(days);
   const cells = days.map(({ key, weekday }) => {
     const count = countWorkers(key);
@@ -812,10 +914,12 @@ function createCountRow(days) {
     const state = isStarted && count < required ? 'short' : count > required ? 'over' : '';
     return createElement('td', { className: `count ${state}`, textContent: `${count}/${required}` });
   });
-  return createElement('tr', {},
+  return [
     createElement('th', { className: 'name', textContent: '人数/必要' }),
     ...cells,
-    createElement('td', { className: 'total', colSpan: view.isEditing ? 2 : 1 }));
+    createElement('td', { className: 'total' }),
+    createElement('td', { className: 'total' }),
+  ];
 }
 
 // 条件に合っていないところの数だけを短く出す。どのマスかは表の色でわかる
@@ -836,6 +940,88 @@ function renderCheck(days) {
     ignoredRequests && `休み希望に出勤 ${ignoredRequests}件`,
   ].filter(Boolean);
   $('check').textContent = hasAnyShift(days) ? issues.join(' / ') : '';
+}
+
+// カレンダー形式の画像の大きさ。スマホの画面の幅に縮めても名前が読めるように、文字を大きめにしている
+const IMAGE = { width: 1080, margin: 24, titleHeight: 100, weekdayHeight: 48, dayHeight: 50, nameHeight: 46 };
+
+// 画像の中で自分の名前を探しやすいように、スタッフごとに付ける色
+const NAME_COLORS = ['#ffd9d4', '#d3e5ff', '#d5f0d3', '#ffe9b8', '#e6dbfb', '#c9eeee', '#ffd9ec', '#e4e7c8', '#f3dcc6', '#dde1e8'];
+
+// 画像には、休みの希望を出さない。全員に送るものなので、誰がいつ希望を出したかが見えると気まずいため
+function createCalendarImage(days) {
+  const workersByDay = days.map(({ key }) => data.staff
+    .map(({ id, name }, index) => ({ id, name, color: NAME_COLORS[index % NAME_COLORS.length] }))
+    .filter(({ id }) => data.shifts[id]?.[key]));
+  const maxWorkers = Math.max(...workersByDay.map((workers) => workers.length));
+  const cellWidth = (IMAGE.width - IMAGE.margin * 2) / 7;
+  const cellHeight = IMAGE.dayHeight + maxWorkers * IMAGE.nameHeight + 8;
+  const weekCount = Math.ceil((days[0].weekday + days.length) / 7);
+  const gridTop = IMAGE.titleHeight + IMAGE.weekdayHeight;
+
+  const canvas = createElement('canvas', {
+    width: IMAGE.width,
+    height: gridTop + weekCount * cellHeight + IMAGE.margin,
+  });
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+
+  drawText(context, `${formatMonth(view.months.shift)}のシフト`, IMAGE.width / 2, IMAGE.titleHeight / 2 + 4, 46);
+  WEEKDAYS.forEach((label, weekday) => {
+    const x = IMAGE.margin + (weekday + 0.5) * cellWidth;
+    drawText(context, label, x, IMAGE.titleHeight + IMAGE.weekdayHeight / 2, 28, getWeekdayColor(weekday));
+  });
+
+  context.strokeStyle = '#c5ccd6';
+  context.lineWidth = 2;
+  for (let index = 0; index < weekCount * 7; index++) {
+    const x = IMAGE.margin + (index % 7) * cellWidth;
+    const y = gridTop + Math.floor(index / 7) * cellHeight;
+    const dayIndex = index - days[0].weekday;
+    if (!days[dayIndex]) {
+      context.fillStyle = '#f3f5f8';
+      context.fillRect(x, y, cellWidth, cellHeight);
+    }
+    context.strokeRect(x, y, cellWidth, cellHeight);
+    if (days[dayIndex]) drawDay(context, days[dayIndex], workersByDay[dayIndex], x, y, cellWidth);
+  }
+  return canvas.toDataURL('image/png');
+}
+
+function drawDay(context, { day, weekday }, workers, x, y, cellWidth) {
+  drawText(context, String(day), x + cellWidth / 2, y + IMAGE.dayHeight / 2 + 2, 30, getWeekdayColor(weekday));
+  workers.forEach(({ name, color }, index) => {
+    const top = y + IMAGE.dayHeight + index * IMAGE.nameHeight;
+    context.fillStyle = color;
+    context.beginPath();
+    context.roundRect(x + 6, top, cellWidth - 12, IMAGE.nameHeight - 6, 8);
+    context.fill();
+    drawText(context, name, x + cellWidth / 2, top + (IMAGE.nameHeight - 6) / 2 + 1, 28, '#1f2933', cellWidth - 20);
+  });
+}
+
+// maxWidth より長い文字は、はみ出さないように横に縮めて描く
+function drawText(context, text, centerX, centerY, size, color = '#1f2933', maxWidth = IMAGE.width) {
+  context.font = `600 ${size}px ${getComputedStyle(document.body).fontFamily}`;
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillStyle = color;
+  context.fillText(text, centerX, centerY, maxWidth);
+}
+
+function getWeekdayColor(weekday) {
+  return { 0: '#b3261e', 6: '#1d5fa8' }[weekday] ?? '#1f2933';
+}
+
+function openImage() {
+  const monthLabel = formatMonth(view.months.shift);
+  const image = createCalendarImage(listDaysOf(view.months.shift));
+  $('shift-image').src = image;
+  $('shift-image').alt = `${monthLabel}のシフト`;
+  $('download-image').href = image;
+  $('download-image').download = `${monthLabel}のシフト.png`;
+  $('image-dialog').showModal();
 }
 
 // シフトの設定（ルールとスタッフ）の画面を描く
@@ -995,6 +1181,13 @@ $('open-request').onclick = () => openScreen('request');
 $('open-setting').onclick = () => openScreen('setting');
 $('back-to-shift').querySelector('button').onclick = () => openScreen('shift');
 $('toggle-editing').onclick = () => (view.isEditing ? cancelEditing() : startEditing());
+$('open-image').onclick = openImage;
+$('close-image').onclick = () => $('image-dialog').close();
+$('toggle-direction').onclick = () => {
+  view.isVertical = !view.isVertical;
+  localStorage.setItem(DIRECTION_KEY, view.isVertical ? 'vertical' : 'horizontal');
+  render();
+};
 $('auto-assign').onclick = () => changeShifts(applyAutoPlan);
 $('clear-shifts').onclick = () => changeShifts(() => clearMonth(data.shifts, view.months.shift));
 $('undo').onclick = () => {
@@ -1028,6 +1221,8 @@ $('clear-requests').onclick = () => {
 for (const button of document.querySelectorAll('[data-save]')) {
   button.onclick = () => saveChanges(button.dataset.save);
 }
+
+window.onresize = updateTableScroll;
 
 // 保存しないままページを閉じようとしたら、ブラウザの確認画面を出す
 window.onbeforeunload = (event) => {
