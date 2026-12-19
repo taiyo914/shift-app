@@ -1,0 +1,974 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>シフト表（モック）</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #1f2a37;
+  --sub: #5b6776;
+  --line: #d9dfe6;
+  --soft: #f3f5f8;
+  --paper: #ffffff;
+  --main: #1d5fa8;
+  --main-soft: #e3eefa;
+  --off: #e8e3f6;
+  --off-ink: #56409a;
+  --paid: #d9f0e4;
+  --paid-ink: #1c6b47;
+  --triple: #ffefb0;
+  --bad: #f8c1bd;
+  --bad-ink: #a3221a;
+  --cell: 38px;
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--soft);
+  color: var(--ink);
+  font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--main); outline-offset: 1px; }
+
+header {
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+.header-inner, main {
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: 12px 16px;
+}
+
+.header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
+.month { display: flex; align-items: center; gap: 4px; }
+.month strong { min-width: 6.5em; text-align: center; font-size: 16px; }
+.month .button { min-height: 34px; padding: 2px 12px; }
+
+.tabs { display: flex; gap: 4px; }
+.line-icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tabs button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+}
+.tabs button[aria-pressed="true"] {
+  background: var(--main-soft);
+  color: var(--main);
+  font-weight: 700;
+}
+
+.button {
+  min-height: 42px;
+  padding: 6px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+}
+.button:disabled { opacity: .45; cursor: default; }
+.button.primary {
+  border-color: var(--main);
+  background: var(--main);
+  color: #fff;
+  font-weight: 700;
+}
+
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.note { color: var(--sub); font-size: 13px; }
+h2 { margin: 16px 0 8px; font-size: 17px; }
+
+.narrow { max-width: 520px; margin: 0 auto; }
+
+#person-select, .staff-row input {
+  min-height: 42px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+#person-select { width: 100%; }
+.staff-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.staff-row input { flex: 1; min-width: 0; }
+[data-save] { min-width: 96px; }
+
+.app-bar { background: var(--main); color: #fff; }
+.app-bar .header-inner { justify-content: space-between; padding-top: 6px; padding-bottom: 6px; }
+.app-bar button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+}
+.app-bar button:hover, .app-bar button[aria-pressed="true"] { background: rgb(255 255 255 / .18); }
+.app-bar button:focus-visible { outline-color: #fff; }
+
+.button.strong { border: 2px solid var(--main); color: var(--main); font-weight: 700; }
+.push-right { margin-left: auto; }
+.sub-tools { margin-top: 4px; gap: 4px 16px; }
+.steps { margin: 12px 0; padding-left: 1.5em; }
+#toggle-editing { min-width: 128px; }
+.text-button {
+  min-height: 36px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--sub);
+  font-size: 13px;
+  text-decoration: underline;
+}
+.text-button:disabled { opacity: .45; cursor: default; }
+
+.title-row {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  background: var(--soft);
+}
+.title-row h2 { margin: 0; }
+.title-row .row { flex-wrap: nowrap; white-space: nowrap; }
+
+#request-summary { margin: 0 0 12px; }
+
+.calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.calendar .weekday { text-align: center; font-size: 13px; color: var(--sub); }
+.calendar button {
+  min-height: 60px;
+  padding: 4px 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  line-height: 1.4;
+}
+.calendar small { display: block; min-height: 1.4em; font-size: 11px; font-weight: 700; }
+
+.is-off { background: var(--off) !important; color: var(--off-ink); }
+.is-paid { background: var(--paid) !important; color: var(--paid-ink); }
+
+.table-wrap {
+  overflow-x: auto;
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+}
+table { border-collapse: separate; border-spacing: 0; }
+th, td {
+  min-width: var(--cell);
+  height: var(--cell);
+  padding: 0;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+  font-weight: 400;
+}
+tbody tr:last-child > * { border-bottom: 0; }
+tr > *:last-child { border-right: 0; }
+thead th { line-height: 1.25; font-size: 13px; padding: 4px 0; }
+th.name {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 84px;
+  max-width: 120px;
+  padding: 0 8px;
+  overflow: hidden;
+  background: var(--paper);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+th.total, td.total { min-width: 48px; background: var(--soft); }
+.sunday { color: #b3261e; }
+.saturday { color: #1d5fa8; }
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: var(--cell);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 17px;
+}
+.mark.requested { font-size: 13px; font-weight: 700; }
+.mark.triple { background: var(--triple); }
+.mark.bad { background: var(--bad) !important; color: var(--bad-ink); font-weight: 700; }
+td.short { background: var(--bad); color: var(--bad-ink); font-weight: 700; }
+td.over { background: var(--main-soft); color: var(--main); }
+td.count { font-size: 13px; font-variant-numeric: tabular-nums; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--sub); }
+.legend i {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 5px;
+  border-radius: 3px;
+  vertical-align: -2px;
+}
+
+#check { color: var(--bad-ink); font-size: 14px; font-weight: 700; }
+
+.rules-guide { margin-bottom: 16px; }
+.rules-guide p { margin: 0; }
+.rules-guide p + p { margin-top: 8px; }
+.rules-guide ul { margin: 0; padding-left: 1.5em; }
+.rule { padding: 14px 0; border-top: 1px solid var(--line); }
+.rule h3 { margin: 0; font-size: 16px; }
+.rule .fields { margin: 8px 0; }
+.rule p { margin: 4px 0 0; }
+
+.fields { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.fields label { font-size: 13px; color: var(--sub); text-align: center; }
+.fields input {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  padding: 6px 2px;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+}
+
+@media (max-width: 600px) {
+  .header-inner { justify-content: center; }
+  #setting-bar .header-inner { justify-content: space-between; gap: 8px; }
+  :root { --cell: 42px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="app-bar">
+    <div class="header-inner">
+      <strong>自作シフト作成アプリ</strong>
+      <button id="open-setting">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+        設定
+      </button>
+    </div>
+  </div>
+  <div id="setting-bar">
+    <div class="header-inner">
+      <button class="button" id="back-to-month">‹ シフトに戻る</button>
+      <nav class="tabs" aria-label="設定">
+        <button data-screen="staff">スタッフ</button>
+        <button data-screen="rule">ルール</button>
+      </nav>
+    </div>
+  </div>
+  <div id="month-bar">
+    <div class="header-inner">
+      <div class="month">
+        <button class="button" id="prev-month" aria-label="前の月">‹</button>
+        <strong id="month-label"></strong>
+        <button class="button" id="next-month" aria-label="次の月">›</button>
+      </div>
+      <nav class="tabs" id="month-tabs" aria-label="この月">
+        <button data-screen="request">
+          <svg class="line-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8.5 15.5l2.5 2.5 4.5-4.5"/></svg>
+          希望を出す
+        </button>
+        <button data-screen="shift">
+          <svg class="line-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.5h18M3 14.75h18M9 4v16M15 9.5V20"/></svg>
+          シフト表
+        </button>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="screen-request" class="narrow">
+    <h2><label for="person-select">① 自分の名前を選ぶ</label></h2>
+    <select id="person-select"></select>
+    <h2>② 休みたい日を選ぶ</h2>
+    <p class="note">日付を押すと、1回で「希望休」、2回で「有給」、3回でもとに戻ります。</p>
+    <div class="calendar" id="calendar"></div>
+    <h2>③ 日数を確認して保存する</h2>
+    <p id="request-summary"></p>
+    <div class="row">
+      <button class="button primary" data-save="request">保存</button>
+      <span class="note" data-save-status="request" aria-live="polite"></span>
+    </div>
+
+    <hr style="margin-top: 32px;" />
+    <h2>デモ用（実際には存在しないボタン）</h2>
+    <div class="row">
+      <button class="button" id="fill-sample">この月にデモ用の希望を入れる</button>
+      <button class="button" id="clear-requests">この月の希望を全部消す</button>
+    </div>
+    <p class="note" id="demo-message" aria-live="polite"></p>
+  </section>
+
+  <section id="screen-shift">
+    <div class="row">
+      <button class="button" id="toggle-editing"></button>
+      <span class="note" id="view-save-status" data-save-status="shift" aria-live="polite"></span>
+    </div>
+
+    <div id="edit-tools">
+      <ol class="steps">
+        <li>全員の希望がそろったら、「シフトを自動で作る」を押す</li>
+        <li>修正したいマスを押して、出勤（○）を切り替える</li>
+        <li>保存ボタンを押す</li>
+      </ol>
+      <div class="row">
+        <button class="button strong" id="auto-assign">シフトを自動で作る</button>
+        <div class="row push-right">
+          <span class="note" data-save-status="shift" aria-live="polite"></span>
+          <button class="button primary" data-save="shift">保存</button>
+        </div>
+      </div>
+      <div class="row sub-tools">
+        <button class="text-button" id="undo" disabled>1つ前に戻す</button>
+        <button class="text-button" id="clear-shifts">○ を全部消す</button>
+        <span id="check" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div class="table-wrap"><table id="shift-table"></table></div>
+    <div class="legend">
+      <span><i style="background:var(--off)"></i>希望休</span>
+      <span><i style="background:var(--paid)"></i>有給</span>
+      <span><i style="background:var(--triple)"></i>3連勤</span>
+      <span><i style="background:var(--bad)"></i>ルール違反</span>
+    </div>
+  </section>
+
+  <section id="screen-staff" class="narrow">
+    <div class="title-row">
+      <h2>スタッフ（<span id="staff-count"></span>人）</h2>
+      <div class="row push-right">
+        <span class="note" data-save-status="staff" aria-live="polite"></span>
+        <button class="button primary" data-save="staff">保存</button>
+      </div>
+    </div>
+    <div id="staff-list"></div>
+    <button class="button" id="add-staff">＋ スタッフを追加</button>
+  </section>
+
+  <section id="screen-rule" class="narrow">
+    <div class="title-row">
+      <h2>シフトを決めるためのルール</h2>
+      <div class="row push-right">
+        <span class="note" data-save-status="rule" aria-live="polite"></span>
+        <button class="button primary" data-save="rule">保存</button>
+      </div>
+    </div>
+    <div class="rules-guide note">
+      <p>シフトの自動生成は、ここに書いてあるルールで決めています。修正したいときは AI に頼んでネ。</p>
+      <p>頼み方の例：</p>
+      <ul>
+        <li>〇〇っていうルールを足して。</li>
+        <li>〇〇は値を入力できるようにして。</li>
+      </ul>
+    </div>
+    <div class="rule">
+      <h3>① 出せる希望は「希望休」と「有給」の2種類</h3>
+      <p class="note">どちらも出していない日は、出勤できる日として扱います。</p>
+    </div>
+    <div class="rule">
+      <h3>② 曜日ごとに必要な人数</h3>
+      <div class="fields" id="required-fields"></div>
+      <p class="note">人が足りない日でも、休みの希望を優先します。足りない分は、人数不足のまま残します。</p>
+    </div>
+    <div class="rule">
+      <h3>③ 連勤は3日まで</h3>
+      <p class="note">前の月の終わりから続いている連勤も数えます。</p>
+    </div>
+    <div class="rule">
+      <h3>④ 3連勤は月に1人1回まで</h3>
+      <p class="note">1回までなら入れますが、3連勤はできるだけ少なくします。</p>
+    </div>
+    <div class="rule">
+      <h3>⑤ 出勤日数は、全員なるべく同じにする</h3>
+      <p class="note">有給は、1日出勤したのと同じに数えます。</p>
+    </div>
+  </section>
+</main>
+
+<script id="shift-logic">
+// ここのルールを変えたら、ルール画面の「シフトを決めるためのルール」の文も同じ内容に直す
+
+// ルール③ 連勤は3日まで
+const MAX_STREAK = 3;
+
+// ルール④ 3日以上の連勤は、1人につき月1回まで
+const LONG_STREAK = 3;
+const MAX_LONG_STREAKS_PER_MONTH = 1;
+
+// 自動作成で試す案の数。増やすと良い案が見つかりやすくなり、そのぶん時間がかかる
+const AUTO_TRIALS = 1000;
+
+// 日付を「2027-01-05」の形にする
+function toDateKey(year, month, day) {
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+// その月の日付を全部並べる
+function listDays(year, month) {
+  const lastDay = new Date(year, month, 0).getDate();
+  return Array.from({ length: lastDay }, (_, index) => {
+    const day = index + 1;
+    return { day, key: toDateKey(year, month, day), weekday: new Date(year, month - 1, day).getDay() };
+  });
+}
+
+// 前の月の終わりから続いている連勤の日数を数える
+function countStreakBeforeMonth(workedDays, year, month) {
+  let streak = 0;
+  while (true) {
+    const date = new Date(year, month - 1, -streak);
+    const key = toDateKey(date.getFullYear(), date.getMonth() + 1, date.getDate());
+    if (!workedDays[key]) return streak;
+    streak++;
+  }
+}
+
+// 長い連勤を探して、ルール③④に合っているかどうかの種類を付ける
+function findLongStreaks(workedDays, year, month) {
+  const streaks = [];
+  let current = { length: countStreakBeforeMonth(workedDays, year, month), keys: [] };
+  for (const { key } of listDays(year, month)) {
+    if (workedDays[key]) {
+      current.length++;
+      current.keys.push(key);
+    } else {
+      streaks.push(current);
+      current = { length: 0, keys: [] };
+    }
+  }
+  streaks.push(current);
+
+  return streaks
+    .filter(({ length, keys }) => length >= Math.min(LONG_STREAK, MAX_STREAK + 1) && keys.length > 0)
+    .map((streak, index) => {
+      if (streak.length > MAX_STREAK) return { ...streak, type: 'tooLong' };
+      return { ...streak, type: index < MAX_LONG_STREAKS_PER_MONTH ? 'allowed' : 'tooMany' };
+    });
+}
+
+// 条件を守りながら、1日目から順に出勤する人を決めた案を1つ作る
+function buildRandomPlan({ staffIds, requests, shifts, required, year, month }) {
+  const days = listDays(year, month);
+
+  // 有給を出勤と同じ1日として数えないと、有給を取った人の出勤がほかの日に増えてしまう
+  const people = staffIds.map((id) => ({
+    id,
+    load: days.filter(({ key }) => requests[id]?.[key] === 'paid').length,
+    streak: countStreakBeforeMonth(shifts[id] ?? {}, year, month),
+    longStreaks: 0,
+    worked: {},
+  }));
+
+  let shortage = 0;
+  for (const { key, weekday } of days) {
+    const chosen = people
+      .filter((person) => canWork(person, requests[person.id]?.[key]))
+      .map((person) => ({ person, priority: getPriority(person) }))
+      .sort((a, b) => a.priority - b.priority)
+      .slice(0, required[weekday])
+      .map(({ person }) => person);
+    shortage += required[weekday] - chosen.length;
+
+    for (const person of people) {
+      if (!chosen.includes(person)) {
+        person.streak = 0;
+        continue;
+      }
+      person.worked[key] = true;
+      person.load++;
+      person.streak++;
+      if (person.streak === LONG_STREAK) person.longStreaks++;
+    }
+  }
+
+  return {
+    shortage,
+    penalty: calculatePenalty(people, shortage),
+    worked: Object.fromEntries(people.map(({ id, worked }) => [id, worked])),
+  };
+}
+
+// ルール①②③④ その日に出勤させてよいか調べる。人が足りなくても、休みの希望を優先する
+function canWork({ streak, longStreaks }, request) {
+  const isRequestedOff = Boolean(request);
+  const exceedsMaxStreak = streak + 1 > MAX_STREAK;
+  const exceedsLongStreaks = streak + 1 === LONG_STREAK && longStreaks >= MAX_LONG_STREAKS_PER_MONTH;
+  return !isRequestedOff && !exceedsMaxStreak && !exceedsLongStreaks;
+}
+
+// ルール④⑤ 出勤を割り当てる順番を決める。数字が小さい人から選ばれる
+function getPriority({ load, streak }) {
+  const longStreakDelay = streak + 1 === LONG_STREAK ? 1.5 : 0;
+  const randomDelay = Math.random() * 2;
+  return load + longStreakDelay + randomDelay;
+}
+
+// ルール②④⑤ 案の悪さを点数にする。人数不足、出勤日数の差、長い連勤の順に重く見る
+function calculatePenalty(people, shortage) {
+  const loads = people.map(({ load }) => load);
+  const loadGap = Math.max(...loads) - Math.min(...loads);
+  const longStreaks = people.reduce((sum, person) => sum + person.longStreaks, 0);
+  return shortage * 1000 + loadGap * 10 + longStreaks;
+}
+
+// 案をたくさん作って、点数がいちばん小さい（いちばん良い）案を選ぶ
+function createBestPlan(conditions) {
+  let best = buildRandomPlan(conditions);
+  for (let trial = 1; trial < AUTO_TRIALS; trial++) {
+    const plan = buildRandomPlan(conditions);
+    if (plan.penalty < best.penalty) best = plan;
+  }
+  return best;
+}
+</script>
+
+<script>
+// 保存先の名前。GAS に載せるときは loadData と saveScreenData の中身をスプレッドシートの読み書きに変える
+const STORAGE_KEY = 'shift-app-mock';
+
+const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+
+// ルール① 出せる希望の種類と、日付を押すたびに切り替わる順番
+const REQUEST_LABELS = { off: '希望休', paid: '有給' };
+const NEXT_REQUEST = { none: 'off', off: 'paid', paid: 'none' };
+
+// 最初に入っている仮の設定。required は日曜から土曜の順
+const INITIAL_DATA = {
+  staff: ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((letter, index) => ({ id: `s${index + 1}`, name: `${letter}さん` })),
+  required: [3, 3, 3, 4, 3, 3, 3],
+  requests: {},
+  shifts: {},
+};
+
+// 画面ごとに「保存」で保存するデータ。ほかの画面の保存していない変更は一緒に保存しない
+const SCREEN_DATA = { request: 'requests', shift: 'shifts', staff: 'staff', rule: 'required' };
+const MONTH_SCREENS = ['request', 'shift'];
+const UNSAVED = '未保存';
+
+const data = loadData();
+const view = {
+  screen: 'request',
+  monthScreen: 'request',
+  staffId: data.staff[0].id,
+  isEditing: false,
+  shiftsBeforeEditing: null,
+  shiftsBeforeChange: null,
+  saveStatus: { request: '', shift: '', staff: '', rule: '' },
+  ...getNextMonth(),
+};
+
+const $ = (id) => document.getElementById(id);
+
+function loadData() {
+  try {
+    return { ...structuredClone(INITIAL_DATA), ...JSON.parse(localStorage.getItem(STORAGE_KEY)) };
+  } catch {
+    return structuredClone(INITIAL_DATA);
+  }
+}
+
+function saveScreenData(screen) {
+  const key = SCREEN_DATA[screen];
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...loadData(), [key]: data[key] }));
+}
+
+function getNextMonth() {
+  const today = new Date();
+  const next = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+  return { year: next.getFullYear(), month: next.getMonth() + 1 };
+}
+
+// HTML の部品を作る
+function createElement(tag, properties = {}, ...children) {
+  const element = Object.assign(document.createElement(tag), properties);
+  element.append(...children);
+  return element;
+}
+
+function getWeekdayClass(weekday) {
+  return { 0: 'sunday', 6: 'saturday' }[weekday] ?? '';
+}
+
+function setDay(group, staffId, key, value) {
+  group[staffId] ??= {};
+  if (value) group[staffId][key] = value;
+  else delete group[staffId][key];
+}
+
+function clearMonth(group) {
+  for (const { id } of data.staff) {
+    for (const { key } of listDays(view.year, view.month)) setDay(group, id, key, null);
+  }
+}
+
+// 希望を出す画面を描く
+function renderRequestScreen() {
+  $('person-select').replaceChildren(...data.staff.map(({ id, name }) =>
+    createElement('option', { value: id, textContent: name })));
+  $('person-select').value = view.staffId;
+
+  const days = listDays(view.year, view.month);
+  const requests = data.requests[view.staffId] ?? {};
+  const weekdayLabels = WEEKDAYS.map((label, weekday) =>
+    createElement('div', { className: `weekday ${getWeekdayClass(weekday)}`, textContent: label }));
+  const dayButtons = days.map(({ day, key, weekday }) => createRequestButton(day, key, weekday, requests[key]));
+  dayButtons[0].style.gridColumnStart = days[0].weekday + 1;
+  $('calendar').replaceChildren(...weekdayLabels, ...dayButtons);
+
+  const countRequests = (type) => days.filter(({ key }) => requests[key] === type).length;
+  const { name } = data.staff.find(({ id }) => id === view.staffId);
+  $('request-summary').textContent = `${name}：希望休 ${countRequests('off')}日、有給 ${countRequests('paid')}日`;
+}
+
+function createRequestButton(day, key, weekday, request) {
+  const button = createElement('button', { className: request ? `is-${request}` : getWeekdayClass(weekday) },
+    String(day), createElement('small', { textContent: REQUEST_LABELS[request] ?? '' }));
+  button.onclick = () => {
+    const next = NEXT_REQUEST[request ?? 'none'];
+    setDay(data.requests, view.staffId, key, next === 'none' ? null : next);
+    markUnsaved('request');
+    render();
+  };
+  return button;
+}
+
+// シフト表の画面を描く
+function renderShiftScreen() {
+  $('toggle-editing').textContent = view.isEditing ? '編集をやめる' : '編集する';
+  $('edit-tools').hidden = !view.isEditing;
+  $('view-save-status').hidden = view.isEditing;
+
+  const days = listDays(view.year, view.month);
+  const rows = data.staff.map((person) => createStaffRow(person, days));
+  const headRow = createElement('tr', {},
+    createElement('th', { className: 'name', textContent: '名前' }),
+    ...days.map(({ day, weekday }) =>
+      createElement('th', { className: getWeekdayClass(weekday) }, String(day), createElement('br'), WEEKDAYS[weekday])),
+    createElement('th', { className: 'total', textContent: '出勤' }),
+    createElement('th', { className: 'total', textContent: '有給' }));
+
+  $('shift-table').replaceChildren(
+    createElement('thead', {}, headRow),
+    createElement('tbody', {}, ...rows, createCountRow(days)));
+  $('undo').disabled = !view.shiftsBeforeChange;
+  renderCheck(days);
+}
+
+function createStaffRow({ id, name }, days) {
+  const worked = data.shifts[id] ?? {};
+  const requests = data.requests[id] ?? {};
+  const streakTypes = {};
+  for (const { keys, type } of findLongStreaks(worked, view.year, view.month)) {
+    for (const key of keys) streakTypes[key] = type;
+  }
+
+  const cells = days.map(({ day, key }) => {
+    const request = requests[key];
+    const isWorking = Boolean(worked[key]);
+    const classes = [
+      request && `is-${request}`,
+      request && !isWorking && 'requested',
+      streakTypes[key] && (streakTypes[key] === 'allowed' ? 'triple' : 'bad'),
+      request && isWorking && 'bad',
+    ];
+    const mark = createElement(view.isEditing ? 'button' : 'div', {
+      className: ['mark', ...classes].filter(Boolean).join(' '),
+      textContent: isWorking ? '○' : { off: '希', paid: '有' }[request] ?? '',
+    });
+    if (view.isEditing) {
+      const status = [isWorking && '出勤', REQUEST_LABELS[request]].filter(Boolean).join('、') || '休み';
+      mark.setAttribute('aria-label', `${name} ${day}日 ${status}`);
+      mark.onclick = () => changeShifts(() => setDay(data.shifts, id, key, !isWorking));
+    }
+    return createElement('td', {}, mark);
+  });
+
+  return createElement('tr', {},
+    createElement('th', { className: 'name', textContent: name }),
+    ...cells,
+    createElement('td', { className: 'total', textContent: days.filter(({ key }) => worked[key]).length }),
+    createElement('td', { className: 'total', textContent: days.filter(({ key }) => requests[key] === 'paid').length }));
+}
+
+function countWorkers(key) {
+  return data.staff.filter(({ id }) => data.shifts[id]?.[key]).length;
+}
+
+function createCountRow(days) {
+  const cells = days.map(({ key, weekday }) => {
+    const count = countWorkers(key);
+    const required = data.required[weekday];
+    const state = count < required ? 'short' : count > required ? 'over' : '';
+    return createElement('td', { className: `count ${state}`, textContent: `${count}/${required}` });
+  });
+  return createElement('tr', {},
+    createElement('th', { className: 'name', textContent: '人数/必要' }),
+    ...cells,
+    createElement('td', { className: 'total' }),
+    createElement('td', { className: 'total' }));
+}
+
+// 条件に合っていないところの数だけを短く出す。どのマスかは表の色でわかる
+function renderCheck(days) {
+  const hasShifts = days.some(({ key }) => countWorkers(key) > 0);
+  const shortDays = days.filter(({ key, weekday }) => countWorkers(key) < data.required[weekday]).length;
+  const countPeopleWithStreak = (streakType) => data.staff.filter(({ id }) =>
+    findLongStreaks(data.shifts[id] ?? {}, view.year, view.month).some(({ type }) => type === streakType)).length;
+  const peopleWithTooLong = countPeopleWithStreak('tooLong');
+  const peopleWithTooMany = countPeopleWithStreak('tooMany');
+  const ignoredRequests = data.staff.flatMap(({ id }) =>
+    days.filter(({ key }) => data.shifts[id]?.[key] && data.requests[id]?.[key])).length;
+
+  const issues = [
+    shortDays && `人数不足 ${shortDays}日`,
+    peopleWithTooLong && `${MAX_STREAK + 1}連勤以上 ${peopleWithTooLong}人`,
+    peopleWithTooMany && `${LONG_STREAK}連勤が${MAX_LONG_STREAKS_PER_MONTH + 1}回以上 ${peopleWithTooMany}人`,
+    ignoredRequests && `休み希望に出勤 ${ignoredRequests}件`,
+  ].filter(Boolean);
+  $('check').textContent = hasShifts ? issues.join(' / ') : '';
+}
+
+// ルールの画面を描く
+function renderRuleScreen() {
+  $('required-fields').replaceChildren(...WEEKDAYS.map((label, weekday) => {
+    const input = createElement('input', { type: 'number', min: 0, value: data.required[weekday] });
+    input.oninput = () => {
+      data.required[weekday] = Math.max(0, Math.round(Number(input.value) || 0));
+      markUnsaved('rule');
+    };
+    input.onchange = () => { input.value = data.required[weekday]; };
+    return createElement('label', {}, label, input);
+  }));
+}
+
+// スタッフの画面を描く
+function renderStaffScreen() {
+  $('staff-count').textContent = data.staff.length;
+  $('staff-list').replaceChildren(...data.staff.map(createStaffSettingRow));
+}
+
+function createStaffSettingRow(person) {
+  const input = createElement('input', { type: 'text', value: person.name, ariaLabel: 'スタッフの名前' });
+  input.oninput = () => {
+    person.name = input.value.trim() || person.name;
+    markUnsaved('staff');
+  };
+  input.onchange = () => { input.value = person.name; };
+
+  const removeButton = createElement('button', {
+    className: 'button',
+    textContent: '削除',
+    ariaLabel: `${person.name}を削除`,
+    disabled: data.staff.length === 1,
+  });
+  removeButton.onclick = () => removeStaff(person);
+  return createElement('div', { className: 'staff-row' }, input, removeButton);
+}
+
+function addStaff() {
+  data.staff.push({ id: `s${Date.now()}`, name: '新しいスタッフ' });
+  markUnsaved('staff');
+  render();
+  $('staff-list').lastElementChild.querySelector('input').select();
+}
+
+function removeStaff({ id, name }) {
+  const hasRecords = [data.requests, data.shifts].some((group) => Object.keys(group[id] ?? {}).length > 0);
+  if (hasRecords && !confirm(`${name}を削除しますか？\n${name}は、全部の月のシフト表に出なくなります。`)) return;
+
+  data.staff = data.staff.filter((person) => person.id !== id);
+  if (view.staffId === id) view.staffId = data.staff[0].id;
+  markUnsaved('staff');
+  render();
+}
+
+// 仮の希望として、1人につき希望休を2日入れ、3人に1人は有給も1日入れる
+function fillSampleRequests() {
+  clearMonth(data.requests);
+  const days = listDays(view.year, view.month);
+  data.staff.forEach(({ id }, index) => {
+    setDay(data.requests, id, days[(index * 4 + 2) % days.length].key, 'off');
+    setDay(data.requests, id, days[(index * 5 + 13) % days.length].key, 'off');
+    if (index % 3 === 0) setDay(data.requests, id, days[(index * 3 + 8) % days.length].key, 'paid');
+  });
+}
+
+// 変更の前に今のシフトを控えておき、「1つ前に戻す」で戻せるようにする
+function changeShifts(change) {
+  view.shiftsBeforeChange = structuredClone(data.shifts);
+  change();
+  markUnsaved('shift');
+  render();
+}
+
+function startEditing() {
+  Object.assign(view, { isEditing: true, shiftsBeforeEditing: structuredClone(data.shifts), shiftsBeforeChange: null });
+  view.saveStatus.shift = '';
+  render();
+}
+
+function cancelEditing() {
+  if (view.saveStatus.shift === UNSAVED && !confirm('保存していない変更を捨てて、編集をやめますか？')) return;
+  data.shifts = view.shiftsBeforeEditing;
+  view.isEditing = false;
+  view.saveStatus.shift = '';
+  render();
+}
+
+function applyAutoPlan() {
+  const { worked } = createBestPlan({
+    staffIds: data.staff.map(({ id }) => id),
+    requests: data.requests,
+    shifts: data.shifts,
+    required: data.required,
+    year: view.year,
+    month: view.month,
+  });
+  clearMonth(data.shifts);
+  for (const [id, days] of Object.entries(worked)) data.shifts[id] = { ...data.shifts[id], ...days };
+}
+
+function moveMonth(offset) {
+  const date = new Date(view.year, view.month - 1 + offset, 1);
+  Object.assign(view, { year: date.getFullYear(), month: date.getMonth() + 1, shiftsBeforeChange: null });
+  $('demo-message').textContent = '';
+  render();
+}
+
+function render() {
+  $('month-label').textContent = `${view.year}年${view.month}月`;
+  const isMonthScreen = MONTH_SCREENS.includes(view.screen);
+  $('month-bar').hidden = !isMonthScreen;
+  $('setting-bar').hidden = isMonthScreen;
+  $('open-setting').setAttribute('aria-pressed', !isMonthScreen);
+  for (const button of document.querySelectorAll('[data-screen]')) {
+    button.setAttribute('aria-pressed', button.dataset.screen === view.screen);
+  }
+  for (const screen of Object.keys(SCREEN_DATA)) $(`screen-${screen}`).hidden = screen !== view.screen;
+  ({
+    request: renderRequestScreen,
+    shift: renderShiftScreen,
+    staff: renderStaffScreen,
+    rule: renderRuleScreen,
+  })[view.screen]();
+  renderSaveState();
+}
+
+function openScreen(screen) {
+  view.screen = screen;
+  if (MONTH_SCREENS.includes(screen)) view.monthScreen = screen;
+  render();
+}
+
+// 保存ボタンと、その横の文字を今の状態に合わせる
+function renderSaveState() {
+  for (const button of document.querySelectorAll('[data-save]')) {
+    button.disabled = view.saveStatus[button.dataset.save] !== UNSAVED;
+  }
+  for (const status of document.querySelectorAll('[data-save-status]')) {
+    status.textContent = view.saveStatus[status.dataset.saveStatus];
+  }
+}
+
+function markUnsaved(screen) {
+  view.saveStatus[screen] = UNSAVED;
+  renderSaveState();
+}
+
+function saveChanges(screen) {
+  saveScreenData(screen);
+  view.saveStatus[screen] = '保存しました';
+  if (screen === 'shift') view.isEditing = false;
+  render();
+}
+
+// ボタンを押したときの動きを決める
+$('prev-month').onclick = () => moveMonth(-1);
+$('next-month').onclick = () => moveMonth(1);
+$('open-setting').onclick = () => openScreen('staff');
+$('back-to-month').onclick = () => openScreen(view.monthScreen);
+for (const button of document.querySelectorAll('[data-screen]')) {
+  button.onclick = () => openScreen(button.dataset.screen);
+}
+$('toggle-editing').onclick = () => (view.isEditing ? cancelEditing() : startEditing());
+$('auto-assign').onclick = () => changeShifts(applyAutoPlan);
+$('clear-shifts').onclick = () => changeShifts(() => clearMonth(data.shifts));
+$('undo').onclick = () => {
+  data.shifts = view.shiftsBeforeChange;
+  view.shiftsBeforeChange = null;
+  markUnsaved('shift');
+  render();
+};
+$('person-select').onchange = ({ target }) => {
+  view.staffId = target.value;
+  render();
+};
+$('add-staff').onclick = addStaff;
+$('fill-sample').onclick = () => {
+  fillSampleRequests();
+  $('demo-message').textContent = 'デモ用の希望を入れました。「シフト表」で確認できます。';
+  markUnsaved('request');
+  render();
+};
+$('clear-requests').onclick = () => {
+  clearMonth(data.requests);
+  $('demo-message').textContent = 'この月の希望を全部消しました。';
+  markUnsaved('request');
+  render();
+};
+for (const button of document.querySelectorAll('[data-save]')) {
+  button.onclick = () => saveChanges(button.dataset.save);
+}
+
+// 保存しないままページを閉じようとしたら、ブラウザの確認画面を出す
+window.onbeforeunload = (event) => {
+  if (Object.values(view.saveStatus).includes(UNSAVED)) event.preventDefault();
+};
+
+render();
+</script>
+</body>
+</html>
