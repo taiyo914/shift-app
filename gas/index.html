@@ -23,6 +23,7 @@
   --bad-ink: #a3221a;
   --alert: #ffe6cc;
   --alert-ink: #d9730d;
+  --closed: #e2e6ec;
   --cell: 38px;
 }
 
@@ -236,9 +237,17 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
   line-height: 1.4;
 }
 .calendar small { display: block; min-height: 1.4em; font-size: 11px; font-weight: 700; }
+.calendar button.is-closed { border-color: transparent; cursor: default; }
+.calendar button.is-closed small { color: var(--sub); }
+/* 設定の画面で、日曜と祝日のほかに全員休みにした日 */
+.calendar button.is-chosen { border-color: var(--main); background: var(--main); color: #fff; }
+#closed-calendar { max-width: 420px; margin-top: 4px; }
+#closed-calendar button { min-height: 48px; }
+.closed-month { justify-content: center; max-width: 420px; margin: 8px 0 4px; }
 
 .is-off { background: var(--off) !important; color: var(--off-ink); }
 .is-paid { background: var(--paid) !important; color: var(--paid-ink); }
+.is-closed { background: var(--closed) !important; }
 
 .table-wrap {
   width: fit-content;
@@ -376,7 +385,7 @@ th.name.is-unsubmitted { padding-right: 30px; background: var(--alert); }
 .rule .fields { margin: 8px 0; }
 .rule p { margin: 4px 0 0; }
 
-.fields { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.fields { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .fields label { font-size: 13px; color: var(--sub); text-align: center; }
 .fields input {
   display: block;
@@ -452,7 +461,7 @@ th.name.is-unsubmitted { padding-right: 30px; background: var(--alert); }
     <select id="request-month"></select>
     <div id="steps-after-person">
       <h2>③ 休みたい日を選ぶ</h2>
-      <p class="note">日付を押すと、1回で「希望休」、2回で「有給」、3回でもとに戻ります。<br>休みたい日がないときも、何も選ばずに提出してください。</p>
+      <p class="note">日付を押すと、1回で「希望休」、2回で「有給」、3回でもとに戻ります。<br>灰色の日は全員休みなので、選ばなくて大丈夫です。<br>休みたい日がないときも、何も選ばずに提出してください。</p>
       <div class="calendar" id="calendar"></div>
       <h2>④ 日数を確認して<span id="submit-step-label"></span>する</h2>
       <p id="request-summary"></p>
@@ -514,6 +523,7 @@ th.name.is-unsubmitted { padding-right: 30px; background: var(--alert); }
     </div>
     <div class="table-wrap" id="shift-table-wrap"><table id="shift-table"></table></div>
     <div class="legend">
+      <span><i style="background:var(--closed)"></i>全員休み</span>
       <span data-editing-only><i style="background:var(--off)"></i>希望休</span>
       <span data-editing-only><i style="background:var(--paid)"></i>有給</span>
       <span><i style="background:var(--triple)"></i>3連勤</span>
@@ -543,20 +553,30 @@ th.name.is-unsubmitted { padding-right: 30px; background: var(--alert); }
         <p class="note">どちらも出していない日は、出勤できる日として扱います。</p>
       </div>
       <div class="rule">
-        <h3>② 曜日ごとに必要な人数</h3>
+        <h3>② 日曜と祝日は全員休み</h3>
+        <p class="note">ほかにも全員休みにしたい日があれば、日付を押してください。もう一度押すと、もとに戻ります。</p>
+        <div class="month closed-month">
+          <button class="button" data-closed-month-offset="-1" aria-label="前の月"><svg class="line-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15.5 5l-7 7 7 7"/></svg></button>
+          <strong id="closed-month"></strong>
+          <button class="button" data-closed-month-offset="1" aria-label="次の月"><svg class="line-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8.5 5l7 7-7 7"/></svg></button>
+        </div>
+        <div class="calendar" id="closed-calendar"></div>
+      </div>
+      <div class="rule">
+        <h3>③ 曜日ごとに必要な人数</h3>
         <div class="fields" id="required-fields"></div>
         <p class="note">人が足りない日でも、休みの希望を優先します。足りない分は、人数不足のまま残します。</p>
       </div>
       <div class="rule">
-        <h3>③ 連勤は3日まで</h3>
+        <h3>④ 連勤は3日まで</h3>
         <p class="note">前の月の終わりから続いている連勤も数えます。</p>
       </div>
       <div class="rule">
-        <h3>④ 3連勤は月に1人1回まで</h3>
+        <h3>⑤ 3連勤は月に1人1回まで</h3>
         <p class="note">1回までなら入れますが、3連勤はできるだけ少なくします。</p>
       </div>
       <div class="rule">
-        <h3>⑤ 出勤日数は、全員なるべく同じにする</h3>
+        <h3>⑥ 出勤日数は、全員なるべく同じにする</h3>
         <p class="note">有給は、1日出勤したのと同じに数えます。</p>
       </div>
     </section>
@@ -595,10 +615,17 @@ th.name.is-unsubmitted { padding-right: 30px; background: var(--alert); }
 <script id="shift-logic">
 // ここのルールを変えたら、ルール画面の「シフトを決めるためのルール」の文も同じ内容に直す
 
-// ルール③ 連勤は3日まで
+// ルール② 全員休みにする祝日。MONDAY_HOLIDAYS は「何月の、何回目の月曜か」で書く。法律で祝日が変わったら、ここを直す
+const FIXED_HOLIDAYS = {
+  '1-1': '元日', '2-11': '建国記念の日', '2-23': '天皇誕生日', '4-29': '昭和の日', '5-3': '憲法記念日', '5-4': 'みどりの日',
+  '5-5': 'こどもの日', '8-11': '山の日', '11-3': '文化の日', '11-23': '勤労感謝の日',
+};
+const MONDAY_HOLIDAYS = { '1-2': '成人の日', '7-3': '海の日', '9-3': '敬老の日', '10-2': 'スポーツの日' };
+
+// ルール④ 連勤は3日まで
 const MAX_STREAK = 3;
 
-// ルール④ 3日以上の連勤は、1人につき月1回まで
+// ルール⑤ 3日以上の連勤は、1人につき月1回まで
 const LONG_STREAK = 3;
 const MAX_LONG_STREAKS_PER_MONTH = 1;
 
@@ -615,8 +642,50 @@ function listDays(year, month) {
   const lastDay = new Date(year, month, 0).getDate();
   return Array.from({ length: lastDay }, (_, index) => {
     const day = index + 1;
-    return { day, key: toDateKey(year, month, day), weekday: new Date(year, month - 1, day).getDay() };
+    return {
+      day,
+      key: toDateKey(year, month, day),
+      weekday: new Date(year, month - 1, day).getDay(),
+      holiday: getHolidayName(year, month, day),
+    };
   });
+}
+
+// 祝日の名前を返す。祝日でなければ空の文字を返す
+function getHolidayName(year, month, day) {
+  const isHoliday = (offset) => Boolean(getOriginalHolidayName(new Date(year, month - 1, day + offset)));
+  const name = getOriginalHolidayName(new Date(year, month - 1, day));
+  if (name) return name;
+
+  // 祝日が日曜と重なったら、そのあとの最初の祝日でない日が休みになる
+  for (let offset = -1; isHoliday(offset); offset--) {
+    if (new Date(year, month - 1, day + offset).getDay() === 0) return '振替休日';
+  }
+  return isHoliday(-1) && isHoliday(1) ? '国民の休日' : '';
+}
+
+// 振替休日などを除いた、もともとの祝日の名前を返す
+function getOriginalHolidayName(date) {
+  const [year, month, day] = [date.getFullYear(), date.getMonth() + 1, date.getDate()];
+  if (month === 3 && day === getEquinoxDay(year, 20.8431)) return '春分の日';
+  if (month === 9 && day === getEquinoxDay(year, 23.2488)) return '秋分の日';
+  const mondayName = date.getDay() === 1 && MONDAY_HOLIDAYS[`${month}-${Math.ceil(day / 7)}`];
+  return mondayName || (FIXED_HOLIDAYS[`${month}-${day}`] ?? '');
+}
+
+// 春分の日と秋分の日は、よく使われている計算式で出す（2099年まで使える）。正式な日付は、前の年の2月に国が発表する
+function getEquinoxDay(year, dayIn1980) {
+  const yearsFrom1980 = year - 1980;
+  return Math.floor(dayIn1980 + 0.242194 * yearsFrom1980 - Math.floor(yearsFrom1980 / 4));
+}
+
+// ルール② その日を全員休みにするか調べる。closedDays は、日曜と祝日のほかに全員休みにした日
+function isClosedDay(day, closedDays) {
+  return isAlwaysClosed(day) || closedDays.has(day.key);
+}
+
+function isAlwaysClosed({ weekday, holiday }) {
+  return weekday === 0 || Boolean(holiday);
 }
 
 // 前の月の終わりから続いている連勤の日数を数える
@@ -630,7 +699,7 @@ function countStreakBeforeMonth(workedDays, year, month) {
   }
 }
 
-// 長い連勤を探して、ルール③④に合っているかどうかの種類を付ける
+// 長い連勤を探して、ルール④⑤に合っているかどうかの種類を付ける
 function findLongStreaks(workedDays, year, month) {
   const streaks = [];
   let current = { length: countStreakBeforeMonth(workedDays, year, month), keys: [] };
@@ -654,27 +723,29 @@ function findLongStreaks(workedDays, year, month) {
 }
 
 // 条件を守りながら、1日目から順に出勤する人を決めた案を1つ作る
-function buildRandomPlan({ staffIds, requests, shifts, required, year, month }) {
-  const days = listDays(year, month);
+// retiredCounts は、辞めた人の出勤が残っている人数。引いておかないと、その分だけ人が多くなる
+function buildRandomPlan({ staffIds, requests, shifts, required, closedDays, retiredCounts, year, month }) {
+  const days = listDays(year, month).map((day) => ({ ...day, isClosed: isClosedDay(day, closedDays) }));
 
   // 有給を出勤と同じ1日として数えないと、有給を取った人の出勤がほかの日に増えてしまう
   const people = staffIds.map((id) => ({
     id,
-    load: days.filter(({ key }) => requests[id]?.[key] === 'paid').length,
+    load: days.filter(({ key, isClosed }) => !isClosed && requests[id]?.[key] === 'paid').length,
     streak: countStreakBeforeMonth(shifts[id] ?? {}, year, month),
     longStreaks: 0,
     worked: {},
   }));
 
   let shortage = 0;
-  for (const { key, weekday } of days) {
+  for (const { key, weekday, isClosed } of days) {
+    const requiredCount = isClosed ? 0 : Math.max(0, required[weekday] - retiredCounts[key]);
     const chosen = people
       .filter((person) => canWork(person, requests[person.id]?.[key]))
       .map((person) => ({ person, priority: getPriority(person) }))
       .sort((a, b) => a.priority - b.priority)
-      .slice(0, required[weekday])
+      .slice(0, requiredCount)
       .map(({ person }) => person);
-    shortage += required[weekday] - chosen.length;
+    shortage += requiredCount - chosen.length;
 
     for (const person of people) {
       if (!chosen.includes(person)) {
@@ -695,7 +766,7 @@ function buildRandomPlan({ staffIds, requests, shifts, required, year, month }) 
   };
 }
 
-// ルール①②③④ その日に出勤させてよいか調べる。人が足りなくても、休みの希望を優先する
+// ルール①③④⑤ その日に出勤させてよいか調べる。人が足りなくても、休みの希望を優先する
 function canWork({ streak, longStreaks }, request) {
   const isRequestedOff = Boolean(request);
   const exceedsMaxStreak = streak + 1 > MAX_STREAK;
@@ -703,14 +774,14 @@ function canWork({ streak, longStreaks }, request) {
   return !isRequestedOff && !exceedsMaxStreak && !exceedsLongStreaks;
 }
 
-// ルール④⑤ 出勤を割り当てる順番を決める。数字が小さい人から選ばれる
+// ルール⑤⑥ 出勤を割り当てる順番を決める。数字が小さい人から選ばれる
 function getPriority({ load, streak }) {
   const longStreakDelay = streak + 1 === LONG_STREAK ? 1.5 : 0;
   const randomDelay = Math.random() * 2;
   return load + longStreakDelay + randomDelay;
 }
 
-// ルール②④⑤ 案の悪さを点数にする。人数不足、出勤日数の差、長い連勤の順に重く見る
+// ルール③⑤⑥ 案の悪さを点数にする。人数不足、出勤日数の差、長い連勤の順に重く見る
 function calculatePenalty(people, shortage) {
   const loads = people.map(({ load }) => load);
   const loadGap = Math.max(...loads) - Math.min(...loads);
@@ -737,18 +808,20 @@ const PREVIEW_KEY = 'shift-app-preview';
 // 最初に入っている仮の中身。required は日曜から土曜の順
 const PREVIEW_DATA = {
   staff: ['Aさん', 'Bさん', 'Cさん', 'Dさん', 'Eさん', 'Fさん', 'Gさん'],
-  required: [3, 3, 3, 4, 3, 3, 3],
+  required: [0, 3, 3, 4, 3, 3, 3],
+  closedDays: [],
   months: {},
 };
 
 const previewServer = {
   loadMonth(monthKey) {
-    const { staff, required, months } = loadPreview();
+    const { staff, required, closedDays, months } = loadPreview();
     const [year, month] = monthKey.split('-').map(Number);
     const previousMonthKey = toMonthKey({ year: month === 1 ? year - 1 : year, month: month === 1 ? 12 : month - 1 });
     return {
       staff,
       required,
+      closedDays,
       months: [previousMonthKey, monthKey].map((key) => ({ monthKey: key, people: months[key] ?? [] })),
     };
   },
@@ -763,8 +836,11 @@ const previewServer = {
       }
     });
   },
-  saveRequired(required) {
-    changePreview((book) => { book.required = required; });
+  saveRules({ required, addedClosedDays, removedClosedDays }) {
+    changePreview((book) => {
+      book.required = required;
+      book.closedDays = [...new Set([...book.closedDays, ...addedClosedDays])].filter((key) => !removedClosedDays.includes(key)).sort();
+    });
   },
   saveStaff({ staff }) {
     changePreview((book) => {
@@ -813,7 +889,7 @@ const NEXT_REQUEST = { none: 'off', off: 'paid', paid: 'none' };
 const SCREENS = ['request', 'shift', 'setting'];
 
 // 「保存」ボタンごとの、保存のしかた。ほかの保存ボタンの、保存していない変更は一緒に保存しない
-const SAVE_TASKS = { request: saveRequests, shift: saveShifts, rule: saveRequired, staff: saveStaff };
+const SAVE_TASKS = { request: saveRequests, shift: saveShifts, rule: saveRules, staff: saveStaff };
 const UNSAVED = '未保存';
 
 // 希望を集めるときに送るリンクの最後に付ける文字。付いていると「希望を出す」画面から始まる
@@ -827,13 +903,14 @@ const NO_PERSON = '';
 
 // スプレッドシートから読んだデータ。スタッフは名前で見分ける
 // submitted は、その月の希望を一度でも提出した人。休みたい日がなくても、提出すれば入る
+// closedDays は、日曜と祝日のほかに全員休みにした日。日曜と祝日は計算で出すので、入れない
 // 例：sheetNames['2027-01'] = ['Aさん']、submitted['2027-01'] = ['Aさん']、requests['Aさん']['2027-01-05'] = 'off'、shifts['Aさん']['2027-01-06'] = true
-const data = { staff: [], required: [], sheetNames: {}, submitted: {}, requests: {}, shifts: {} };
+const data = { staff: [], required: [], closedDays: new Set(), sheetNames: {}, submitted: {}, requests: {}, shifts: {} };
 
 // 今の画面の状態。希望は来月の分を出すので、シフト表とは別の月を持たせている
 const view = {
   screen: 'shift',
-  months: { shift: getMonthFromToday(0), request: REQUEST_MONTHS[1] },
+  months: { shift: getMonthFromToday(0), request: REQUEST_MONTHS[1], closed: getMonthFromToday(0) },
   loadedMonthKeys: new Set(),
   person: NO_PERSON,
   isVertical: loadIsVertical(),
@@ -845,6 +922,7 @@ const view = {
   staffNamesBeforeDraft: [],
   staffDraft: [],
   requiredDraft: [],
+  closedDaysDraft: new Set(),
   saveStatus: { request: '', shift: '', staff: '', rule: '' },
 };
 
@@ -923,6 +1001,7 @@ async function loadMonth(month) {
   const loaded = await callServer('loadMonth', toMonthKey(month));
   data.staff = loaded.staff;
   data.required = loaded.required;
+  data.closedDays = new Set(loaded.closedDays);
   for (const { monthKey, people } of loaded.months) {
     const isBeingEdited = view.isEditing && monthKey === toMonthKey(view.months.shift);
     data.sheetNames[monthKey] = people.map(({ name }) => name);
@@ -947,7 +1026,12 @@ const loadMonthWithMessage = (month) =>
 async function saveRequests() {
   const requests = data.requests[view.person] ?? {};
   const monthKey = toMonthKey(view.months.request);
-  await callServer('saveRequests', { monthKey, name: view.person, requests: pickMonth(requests, monthKey) });
+  await callServer('saveRequests', {
+    monthKey,
+    name: view.person,
+    requests: pickMonth(requests, monthKey),
+    closedDays: listClosedKeys(view.months.request),
+  });
   data.submitted[monthKey] = [...new Set([...data.submitted[monthKey], view.person])];
   view.requestsBeforeChange = structuredClone(data.requests);
 }
@@ -956,14 +1040,20 @@ async function saveShifts() {
   const monthKey = toMonthKey(view.months.shift);
   const shifts = Object.fromEntries(listPeople(view.months.shift)
     .map((name) => [name, Object.keys(pickMonth(data.shifts[name] ?? {}, monthKey))]));
-  await callServer('saveShifts', { monthKey, shifts });
+  await callServer('saveShifts', { monthKey, shifts, closedDays: listClosedKeys(view.months.shift) });
   data.sheetNames[monthKey] = [...new Set([...(data.sheetNames[monthKey] ?? []), ...Object.keys(shifts)])];
   view.isEditing = false;
 }
 
-async function saveRequired() {
-  await callServer('saveRequired', view.requiredDraft);
+// 全員休みの日は、変えたところだけを送る。全部を送ると、ほかの人が同時に足した日が消えてしまう
+async function saveRules() {
+  await callServer('saveRules', {
+    required: view.requiredDraft,
+    addedClosedDays: [...view.closedDaysDraft].filter((key) => !data.closedDays.has(key)),
+    removedClosedDays: [...data.closedDays].filter((key) => !view.closedDaysDraft.has(key)),
+  });
   data.required = [...view.requiredDraft];
+  data.closedDays = new Set(view.closedDaysDraft);
 }
 
 async function saveStaff() {
@@ -1083,7 +1173,16 @@ function formatMonth({ year, month }) {
 }
 
 function listDaysOf({ year, month }) {
-  return listDays(year, month);
+  return listDays(year, month).map((day) => ({ ...day, isClosed: isClosedDay(day, data.closedDays) }));
+}
+
+// スプレッドシートの列を灰色にするために送る。祝日の計算を「コード.gs」にも書かなくて済むように、日曜と祝日も入れる
+function listClosedKeys(month) {
+  return listDaysOf(month).filter(({ isClosed }) => isClosed).map(({ key }) => key);
+}
+
+function getRequired({ weekday, isClosed }) {
+  return isClosed ? 0 : data.required[weekday];
 }
 
 // HTML の部品を作る
@@ -1095,6 +1194,11 @@ function createElement(tag, properties = {}, ...children) {
 
 function getWeekdayClass(weekday) {
   return { 0: 'sunday', 6: 'saturday' }[weekday] ?? '';
+}
+
+// 全員休みの日は、日曜と同じ赤い字にする
+function getDayClass({ weekday, isClosed }) {
+  return isClosed ? 'sunday is-closed' : getWeekdayClass(weekday);
 }
 
 function setDay(group, name, key, value) {
@@ -1125,17 +1229,28 @@ function renderRequestScreen() {
 
   const days = listDaysOf(view.months.request);
   const requests = data.requests[view.person] ?? {};
-  const weekdayLabels = WEEKDAYS.map((label, weekday) =>
-    createElement('div', { className: `weekday ${getWeekdayClass(weekday)}`, textContent: label }));
-  const dayButtons = days.map(({ day, key, weekday }) => createRequestButton(day, key, weekday, requests[key]));
-  dayButtons[0].style.gridColumnStart = days[0].weekday + 1;
-  $('calendar').replaceChildren(...weekdayLabels, ...dayButtons);
+  renderCalendar($('calendar'), days, (day) => (day.isClosed ? createClosedButton(day) : createRequestButton(day, requests[day.key])));
 
-  const countRequests = (type) => days.filter(({ key }) => requests[key] === type).length;
+  const countRequests = (type) => days.filter(({ key, isClosed }) => !isClosed && requests[key] === type).length;
   $('request-summary').textContent = `${view.person}：希望休 ${countRequests('off')}日、有給 ${countRequests('paid')}日`;
 }
 
-function createRequestButton(day, key, weekday, request) {
+// 日曜から土曜の見出しの下に、1日を1つのボタンにして並べる
+function renderCalendar(calendar, days, createDayButton) {
+  const weekdayLabels = WEEKDAYS.map((label, weekday) =>
+    createElement('div', { className: `weekday ${getWeekdayClass(weekday)}`, textContent: label }));
+  const dayButtons = days.map(createDayButton);
+  dayButtons[0].style.gridColumnStart = days[0].weekday + 1;
+  calendar.replaceChildren(...weekdayLabels, ...dayButtons);
+}
+
+// 全員休みの日。押せない
+function createClosedButton({ day, holiday }) {
+  return createElement('button', { className: 'sunday is-closed', disabled: true, title: holiday },
+    String(day), createElement('small', { textContent: holiday ? '祝日' : '休み' }));
+}
+
+function createRequestButton({ day, key, weekday }, request) {
   const button = createElement('button', { className: request ? `is-${request}` : getWeekdayClass(weekday) },
     String(day), createElement('small', { textContent: REQUEST_LABELS[request] ?? '' }));
   button.onclick = () => {
@@ -1207,9 +1322,9 @@ function swapRowsAndColumns(rows) {
 function createHeadCells(days) {
   return [
     createElement('th', { className: 'name', textContent: view.isVertical ? '日付' : '名前' }),
-    ...days.map(({ day, weekday }) =>
-      createElement('th', { className: `day ${getWeekdayClass(weekday)}` },
-        String(day), createElement('br'), createElement('span', { textContent: WEEKDAYS[weekday] }))),
+    ...days.map((day) =>
+      createElement('th', { className: `day ${getDayClass(day)}`, title: day.holiday },
+        String(day.day), createElement('br'), createElement('span', { textContent: WEEKDAYS[day.weekday] }))),
     createElement('th', { className: 'total', textContent: '出勤' }),
     ...(view.isEditing ? [createElement('th', { className: 'total', textContent: '有給' })] : []),
   ];
@@ -1225,10 +1340,14 @@ function createStaffCells(name, days) {
     for (const key of keys) streakTypes[key] = type;
   }
 
-  const cells = days.map(({ day, key }) => {
-    const request = requests[key];
+  const cells = days.map(({ day, key, isClosed }) => {
     const isWorking = Boolean(worked[key]);
+    // 全員休みにする前に入れた出勤だけは、消せるように残す
+    if (isClosed && !isWorking) return createElement('td', { className: 'is-closed' });
+
+    const request = isClosed ? null : requests[key];
     const classes = [
+      isClosed && 'bad',
       request && `is-${request}`,
       request && !isWorking && 'requested',
       streakTypes[key] && (streakTypes[key] === 'allowed' ? 'triple' : 'bad'),
@@ -1251,7 +1370,7 @@ function createStaffCells(name, days) {
     ...cells,
     createElement('td', { className: 'total', textContent: days.filter(({ key }) => worked[key]).length }),
     ...(view.isEditing
-      ? [createElement('td', { className: 'total', textContent: days.filter(({ key }) => requests[key] === 'paid').length })]
+      ? [createElement('td', { className: 'total', textContent: days.filter(({ key, isClosed }) => !isClosed && requests[key] === 'paid').length })]
       : []),
   ];
 }
@@ -1275,10 +1394,12 @@ function hasAnyShift(days) {
 
 function createCountCells(days) {
   const isStarted = hasAnyShift(days);
-  const cells = days.map(({ key, weekday }) => {
-    const count = countWorkers(key);
-    const required = data.required[weekday];
-    const state = isStarted && count < required ? 'short' : count > required ? 'over' : '';
+  const cells = days.map((day) => {
+    const count = countWorkers(day.key);
+    if (day.isClosed && count === 0) return createElement('td', { className: 'is-closed' });
+
+    const required = getRequired(day);
+    const state = day.isClosed || (isStarted && count < required) ? 'short' : count > required ? 'over' : '';
     return createElement('td', { className: `count ${state}`, textContent: `${count}/${required}` });
   });
   return [
@@ -1292,16 +1413,18 @@ function createCountCells(days) {
 // 条件に合っていないところの数だけを短く出す。どのマスかは表の色でわかる
 function renderCheck(days) {
   const { year, month } = view.months.shift;
-  const shortDays = days.filter(({ key, weekday }) => countWorkers(key) < data.required[weekday]).length;
+  const shortDays = days.filter((day) => countWorkers(day.key) < getRequired(day)).length;
+  const workedClosedDays = days.filter(({ key, isClosed }) => isClosed && countWorkers(key) > 0).length;
   const people = listPeople(view.months.shift);
   const countPeopleWithStreak = (streakType) => people.filter((name) =>
     findLongStreaks(data.shifts[name] ?? {}, year, month).some(({ type }) => type === streakType)).length;
   const peopleWithTooLong = countPeopleWithStreak('tooLong');
   const peopleWithTooMany = countPeopleWithStreak('tooMany');
   const ignoredRequests = people.flatMap((name) =>
-    days.filter(({ key }) => data.shifts[name]?.[key] && data.requests[name]?.[key])).length;
+    days.filter(({ key, isClosed }) => !isClosed && data.shifts[name]?.[key] && data.requests[name]?.[key])).length;
 
   const issues = [
+    workedClosedDays && `全員休みの日に出勤 ${workedClosedDays}日`,
     shortDays && `人数不足 ${shortDays}日`,
     peopleWithTooLong && `${MAX_STREAK + 1}連勤以上 ${peopleWithTooLong}人`,
     peopleWithTooMany && `${LONG_STREAK}連勤が${MAX_LONG_STREAKS_PER_MONTH + 1}回以上 ${peopleWithTooMany}人`,
@@ -1347,18 +1470,19 @@ function createCalendarImage(days) {
     const x = IMAGE.margin + (index % 7) * cellWidth;
     const y = gridTop + Math.floor(index / 7) * cellHeight;
     const dayIndex = index - days[0].weekday;
-    if (!days[dayIndex]) {
-      context.fillStyle = '#f3f5f8';
-      context.fillRect(x, y, cellWidth, cellHeight);
-    }
+    context.fillStyle = !days[dayIndex] ? '#f3f5f8' : days[dayIndex].isClosed ? '#e2e6ec' : '#ffffff';
+    context.fillRect(x, y, cellWidth, cellHeight);
     context.strokeRect(x, y, cellWidth, cellHeight);
     if (days[dayIndex]) drawDay(context, days[dayIndex], workersByDay[dayIndex], x, y, cellWidth);
   }
   return canvas.toDataURL('image/png');
 }
 
-function drawDay(context, { day, weekday }, workers, x, y, cellWidth) {
-  drawText(context, String(day), x + cellWidth / 2, y + IMAGE.dayHeight / 2 + 2, 30, getWeekdayColor(weekday));
+function drawDay(context, { day, weekday, isClosed }, workers, x, y, cellWidth) {
+  drawText(context, String(day), x + cellWidth / 2, y + IMAGE.dayHeight / 2 + 2, 30, getWeekdayColor(isClosed ? 0 : weekday));
+  if (isClosed && workers.length === 0) {
+    drawText(context, '休み', x + cellWidth / 2, y + IMAGE.dayHeight + IMAGE.nameHeight / 2, 28, '#5b6776');
+  }
   workers.forEach(({ name, color }, index) => {
     const top = y + IMAGE.dayHeight + index * IMAGE.nameHeight;
     context.fillStyle = color;
@@ -1394,12 +1518,35 @@ function openImage() {
 
 // シフトの設定（ルールとスタッフ）の画面を描く
 function renderSettingScreen() {
+  renderClosedCalendar();
   renderRequiredFields();
   renderStaffList();
 }
 
+// 全員休みの日を選ぶカレンダー。日曜と祝日はいつも休みなので、押せないようにする
+function renderClosedCalendar() {
+  $('closed-month').textContent = formatMonth(view.months.closed);
+  renderCalendar($('closed-calendar'), listDaysOf(view.months.closed), (day) =>
+    (isAlwaysClosed(day) ? createClosedButton(day) : createClosedDayToggle(day)));
+}
+
+function createClosedDayToggle({ day, key, weekday }) {
+  const isChosen = view.closedDaysDraft.has(key);
+  const button = createElement('button', { className: isChosen ? 'is-chosen' : getWeekdayClass(weekday), ariaPressed: isChosen },
+    String(day), createElement('small', { textContent: isChosen ? '休み' : '' }));
+  button.onclick = () => {
+    if (isChosen) view.closedDaysDraft.delete(key);
+    else view.closedDaysDraft.add(key);
+    markUnsaved('rule');
+    renderClosedCalendar();
+  };
+  return button;
+}
+
+// 日曜はいつも全員休みなので、人数の欄を出さない
 function renderRequiredFields() {
-  $('required-fields').replaceChildren(...WEEKDAYS.map((label, weekday) => {
+  $('required-fields').replaceChildren(...[1, 2, 3, 4, 5, 6].map((weekday) => {
+    const label = WEEKDAYS[weekday];
     const input = createElement('input', { type: 'number', min: 0, value: view.requiredDraft[weekday] });
     input.oninput = () => {
       view.requiredDraft[weekday] = Math.max(0, Math.round(Number(input.value) || 0));
@@ -1520,17 +1667,25 @@ async function confirmDiscardShifts() {
   return true;
 }
 
-// 辞めた人には新しく出勤を割り当てず、入っている出勤もそのまま残す
+// 辞めた人には新しく出勤を割り当てず、入っている出勤は、全員休みの日のほかはそのまま残す
 function applyAutoPlan() {
-  const staffIds = listPeople(view.months.shift).filter((name) => data.staff.includes(name));
+  const people = listPeople(view.months.shift);
+  const staffIds = people.filter((name) => data.staff.includes(name));
+  const retiredStaff = people.filter((name) => !data.staff.includes(name));
+  const days = listDaysOf(view.months.shift);
   const { worked } = createBestPlan({
     staffIds,
     requests: data.requests,
     shifts: data.shifts,
     required: data.required,
+    closedDays: data.closedDays,
+    retiredCounts: Object.fromEntries(days.map(({ key }) => [key, retiredStaff.filter((name) => data.shifts[name]?.[key]).length])),
     ...view.months.shift,
   });
   clearShifts(staffIds);
+  for (const { key } of days.filter(({ isClosed }) => isClosed)) {
+    for (const name of retiredStaff) setDay(data.shifts, name, key, null);
+  }
   for (const [name, days] of Object.entries(worked)) data.shifts[name] = { ...data.shifts[name], ...days };
 }
 
@@ -1604,7 +1759,10 @@ async function prepareScreen(screen) {
   if (!view.loadedMonthKeys.has(toMonthKey(view.months.shift)) && !await loadMonthWithMessage(view.months.shift)) return false;
   if (screen === 'setting') {
     resetStaffDraft();
-    view.requiredDraft = [...data.required];
+    // 日曜はいつも全員休みなので、0人にしておく
+    view.requiredDraft = [0, ...data.required.slice(1)];
+    view.closedDaysDraft = new Set(data.closedDays);
+    view.months.closed = view.months.shift;
   }
   return true;
 }
@@ -1664,6 +1822,12 @@ async function saveChanges(target) {
 // ボタンを押したときの動きを決める
 for (const button of document.querySelectorAll('[data-month-offset]')) {
   button.onclick = () => moveShiftMonth(Number(button.dataset.monthOffset));
+}
+for (const button of document.querySelectorAll('[data-closed-month-offset]')) {
+  button.onclick = () => {
+    view.months.closed = addMonths(view.months.closed, Number(button.dataset.closedMonthOffset));
+    renderClosedCalendar();
+  };
 }
 $('open-request').onclick = () => openScreen('request');
 $('open-setting').onclick = () => openScreen('setting');

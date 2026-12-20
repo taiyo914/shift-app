@@ -11,7 +11,14 @@ const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
 // 「設定」シートを初めて作るときに入れる仮の中身。FIRST_REQUIRED は日曜から土曜の順
 const FIRST_STAFF = ['Aさん', 'Bさん', 'Cさん', 'Dさん', 'Eさん', 'Fさん', 'Gさん'];
-const FIRST_REQUIRED = [3, 3, 3, 4, 3, 3, 3];
+const FIRST_REQUIRED = [0, 3, 3, 4, 3, 3, 3];
+
+// 「設定」シートの F 列の見出し。日曜と祝日のほかに全員休みにする日を、「2027/1/4」の形で下に並べる
+const CLOSED_HEADER = '全員休みの日';
+const CLOSED_COLUMN = 6;
+
+// 月のシートで、全員休みの日の列に付ける色
+const CLOSED_COLOR = '#e2e6ec';
 
 // 休みの希望を、マスに書くときの文字
 const REQUEST_MARKS = { off: '希', paid: '有' };
@@ -35,12 +42,13 @@ function loadMonth(monthKey) {
   return {
     staff: readStaff_(),
     required: readRequired_(),
+    closedDays: readClosedTexts_().map(toDateKey_).filter(Boolean),
     months: [getPreviousMonthKey_(monthKey), monthKey].map((key) => ({ monthKey: key, people: readPeople_(key) })),
   };
 }
 
-// 1人分の、その月の休みの希望だけを書きかえて、提出済みにする
-function saveRequests({ monthKey, name, requests }) {
+// 1人分の、その月の休みの希望だけを書きかえて、提出済みにする。closedDays は、その月の全員休みの日（日曜と祝日も入る）
+function saveRequests({ monthKey, name, requests, closedDays }) {
   checkMonthKey_(monthKey);
   withLock_(() => {
     if (!readStaff_().includes(name)) throw new Error(`「${name}」が見つかりません。${RELOAD_MESSAGE}`);
@@ -49,11 +57,12 @@ function saveRequests({ monthKey, name, requests }) {
     updateMarks_(sheet, monthKey, (rowName, dateKey, mark) =>
       rowName === name ? { ...mark, request: requests[dateKey] in REQUEST_MARKS ? requests[dateKey] : null } : mark);
     markSubmitted_(sheet, monthKey, name);
+    updateClosedColumns_(sheet, monthKey, closedDays);
   });
 }
 
 // その月の出勤（○）だけを書きかえる。休みの希望は、書く直前のシートの中身をそのまま残す
-function saveShifts({ monthKey, shifts }) {
+function saveShifts({ monthKey, shifts, closedDays }) {
   checkMonthKey_(monthKey);
   withLock_(() => {
     const names = Object.keys(shifts);
@@ -65,14 +74,23 @@ function saveShifts({ monthKey, shifts }) {
     addMissingRows_(sheet, names);
     updateMarks_(sheet, monthKey, (rowName, dateKey, mark) =>
       ({ ...mark, isWorking: Boolean(shifts[rowName]?.includes(dateKey)) }));
+    updateClosedColumns_(sheet, monthKey, closedDays);
   });
 }
 
-// 曜日ごとに必要な人数を書きかえる
-function saveRequired(required) {
+// 曜日ごとに必要な人数と、全員休みの日を書きかえる。全員休みの日は、足した日と消した日だけを受け取る
+function saveRules({ required, addedClosedDays, removedClosedDays }) {
   const isValid = required.length === 7 && required.every((count) => Number.isInteger(count) && count >= 0);
   if (!isValid) throw new Error('必要な人数は、0以上の数字で入れてください。');
-  withLock_(() => getSettingSheet_().getRange(2, 4, 7, 1).setValues(required.map((count) => [count])));
+  if (![...addedClosedDays, ...removedClosedDays].every((dateKey) => toDateKey_(dateKey) === dateKey)) throw new Error('日付の形が正しくありません。');
+  withLock_(() => {
+    getSettingSheet_().getRange(2, 4, 7, 1).setValues(required.map((count) => [count]));
+    if (addedClosedDays.length + removedClosedDays.length === 0) return;
+
+    writeClosedDays_(addedClosedDays, removedClosedDays);
+    for (const dateKey of addedClosedDays) paintDay_(getMonthSheet_(dateKey.slice(0, 7)), dateKey, CLOSED_COLOR);
+    for (const dateKey of removedClosedDays) paintDay_(getMonthSheet_(dateKey.slice(0, 7)), dateKey, null);
+  });
 }
 
 // スタッフを書きかえる。staff は { before: 前の名前（新しい人は null）, name: 新しい名前 } を並べたもの
@@ -132,7 +150,7 @@ function getBook_() {
   return book;
 }
 
-// 「設定」シート。A列にスタッフ、C列とD列に曜日ごとの必要な人数が入っている
+// 「設定」シート。A列にスタッフ、C列とD列に曜日ごとの必要な人数、F列に全員休みの日が入っている
 function getSettingSheet_() {
   const book = getBook_();
   const existing = book.getSheetByName(SETTING_SHEET);
@@ -141,7 +159,9 @@ function getSettingSheet_() {
   const sheet = book.insertSheet(SETTING_SHEET, 0);
   sheet.getRange(1, 1, FIRST_STAFF.length + 1, 1).setNumberFormat('@').setValues([['スタッフ'], ...FIRST_STAFF.map((name) => [name])]);
   sheet.getRange(1, 3, 8, 2).setValues([['曜日', '必要な人数'], ...WEEKDAYS.map((label, weekday) => [label, FIRST_REQUIRED[weekday]])]);
-  sheet.getRange(1, 1, 1, 4).setFontWeight('bold');
+  sheet.getRange(1, CLOSED_COLUMN, sheet.getMaxRows(), 1).setNumberFormat('@');
+  sheet.getRange(1, CLOSED_COLUMN).setValue(CLOSED_HEADER);
+  sheet.getRange(1, 1, 1, CLOSED_COLUMN).setFontWeight('bold');
   sheet.setFrozenRows(1);
   return sheet;
 }
@@ -154,6 +174,43 @@ function readStaff_() {
 
 function readRequired_() {
   return getSettingSheet_().getRange(2, 4, 7, 1).getValues().map(([count]) => Math.max(0, Math.round(Number(count)) || 0));
+}
+
+function readClosedTexts_() {
+  const sheet = getSettingSheet_();
+  return sheet.getRange(2, CLOSED_COLUMN, sheet.getMaxRows() - 1, 1).getDisplayValues().map(([text]) => text.trim()).filter(Boolean);
+}
+
+// 日付の順に並べて書く。日付として読めないものは、消さずに最後に残す
+function writeClosedDays_(addedDays, removedDays) {
+  const texts = readClosedTexts_();
+  const dateKeys = new Set([...texts.map(toDateKey_).filter(Boolean), ...addedDays]);
+  for (const dateKey of removedDays) dateKeys.delete(dateKey);
+  const lines = [...[...dateKeys].sort().map(formatDate_), ...texts.filter((text) => !toDateKey_(text))];
+
+  // この列ができる前に作ったシートには見出しがないので、毎回書く
+  const sheet = getSettingSheet_();
+  sheet.getRange(1, CLOSED_COLUMN).setValue(CLOSED_HEADER).setFontWeight('bold');
+  sheet.getRange(2, CLOSED_COLUMN, sheet.getMaxRows() - 1, 1).clearContent();
+  if (lines.length === 0) return;
+  addRowsIfNeeded_(sheet, lines.length + 1);
+  sheet.getRange(2, CLOSED_COLUMN, lines.length, 1).setNumberFormat('@').setValues(lines.map((line) => [line]));
+}
+
+// 月のシートの、全員休みの日の列を灰色にする。もう全員休みでない日の列は、もとの色に戻す
+function updateClosedColumns_(sheet, monthKey, closedDays) {
+  const days = listDays_(monthKey);
+  const [colors] = sheet.getRange(1, 2, 1, days.length).getBackgrounds();
+  days.forEach(({ dateKey }, index) => {
+    const isPainted = colors[index] === CLOSED_COLOR;
+    const isClosed = closedDays.includes(dateKey);
+    if (isPainted !== isClosed) paintDay_(sheet, dateKey, isClosed ? CLOSED_COLOR : null);
+  });
+}
+
+// 色に null を渡すと、色を消す。まだその月のシートがなければ何もしない
+function paintDay_(sheet, dateKey, color) {
+  if (sheet) sheet.getRange(1, Number(dateKey.slice(8)) + 1, sheet.getMaxRows(), 1).setBackground(color);
 }
 
 // 月のシート。「2027-01」のシートの名前は「2027年1月」
@@ -326,6 +383,16 @@ function toSheetName_(monthKey) {
 function toMonthKey_(sheetName) {
   const match = sheetName.match(/^(\d{4})年(\d{1,2})月$/);
   return match ? `${match[1]}-${match[2].padStart(2, '0')}` : '';
+}
+
+// 「2027/1/4」や「2027年1月4日」を「2027-01-04」にする。日付として読めなければ空の文字を返す
+function toDateKey_(text) {
+  const match = text.match(/^(\d{4})\D(\d{1,2})\D(\d{1,2})(?!\d)/);
+  return match ? `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}` : '';
+}
+
+function formatDate_(dateKey) {
+  return dateKey.split('-').map(Number).join('/');
 }
 
 function getPreviousMonthKey_(monthKey) {
