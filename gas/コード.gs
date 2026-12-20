@@ -16,6 +16,10 @@ const FIRST_REQUIRED = [3, 3, 3, 4, 3, 3, 3];
 // 休みの希望を、マスに書くときの文字
 const REQUEST_MARKS = { off: '希', paid: '有' };
 
+// 希望を提出したかどうかを書く列の見出しと、提出した人のマスに書く文字。列は、最後の日付の右に置く
+const SUBMIT_HEADER = '提出';
+const SUBMIT_MARK = '済';
+
 const RELOAD_MESSAGE = 'ページを開き直して、もう一度やってください。';
 
 // アプリの URL を開いたときに画面を返す。viewport は index.html に書いても効かないので、ここで付ける
@@ -35,7 +39,7 @@ function loadMonth(monthKey) {
   };
 }
 
-// 1人分の、その月の休みの希望だけを書きかえる
+// 1人分の、その月の休みの希望だけを書きかえて、提出済みにする
 function saveRequests({ monthKey, name, requests }) {
   checkMonthKey_(monthKey);
   withLock_(() => {
@@ -44,6 +48,7 @@ function saveRequests({ monthKey, name, requests }) {
     addMissingRows_(sheet, [name]);
     updateMarks_(sheet, monthKey, (rowName, dateKey, mark) =>
       rowName === name ? { ...mark, request: requests[dateKey] in REQUEST_MARKS ? requests[dateKey] : null } : mark);
+    markSubmitted_(sheet, monthKey, name);
   });
 }
 
@@ -75,12 +80,15 @@ function saveStaff({ previousNames, staff }) {
   const names = staff.map(({ name }) => name.trim());
   checkNames_(names);
   withLock_(() => {
-    if (readStaff_().join('\n') !== previousNames.join('\n')) {
+    const currentNames = readStaff_();
+    if (currentNames.join('\n') !== previousNames.join('\n')) {
       throw new Error(`ほかの人がスタッフを変えたようです。${RELOAD_MESSAGE}`);
     }
 
     const newNames = new Map(staff.flatMap(({ before }, index) => (before ? [[before, names[index]]] : [])));
     renameInMonthSheets_(newNames);
+    removeStaffFromMonthSheets_(currentNames.filter((name) => !newNames.has(name) && !names.includes(name)));
+    addStaffToMonthSheets_(names);
 
     // 途中で失敗しても、もう一度保存すれば残りが直るように、設定シートは最後に書く
     const sheet = getSettingSheet_();
@@ -159,20 +167,19 @@ function createMonthSheet_(monthKey) {
   const sheet = book.insertSheet(toSheetName_(monthKey), laterIndex === -1 ? book.getSheets().length : laterIndex);
 
   const days = listDays_(monthKey);
-  const columnCount = days.length + 1;
-  const missingColumns = columnCount - sheet.getMaxColumns();
-  if (missingColumns > 0) sheet.insertColumnsAfter(sheet.getMaxColumns(), missingColumns);
+  const columnCount = days.length + 2;
+  addColumnsIfNeeded_(sheet, columnCount);
 
   sheet.getRange(1, 1, sheet.getMaxRows(), columnCount).setNumberFormat('@');
   sheet.getRange(1, 1, 1, columnCount)
-    .setValues([['名前', ...days.map(({ day, weekday }) => `${day} ${WEEKDAYS[weekday]}`)]])
-    .setFontColors([['#1f2933', ...days.map(({ weekday }) => ({ 0: '#b3261e', 6: '#1d5fa8' })[weekday] ?? '#1f2933')]])
+    .setValues([['名前', ...days.map(({ day, weekday }) => `${day} ${WEEKDAYS[weekday]}`), SUBMIT_HEADER]])
+    .setFontColors([['#1f2933', ...days.map(({ weekday }) => ({ 0: '#b3261e', 6: '#1d5fa8' })[weekday] ?? '#1f2933'), '#1f2933']])
     .setFontWeight('bold');
   addMissingRows_(sheet, readStaff_());
 
+  sheet.getRange(2, 2, sheet.getMaxRows() - 1, columnCount - 1).setHorizontalAlignment('center');
+  sheet.setColumnWidths(2, columnCount - 1, 40);
   const markRange = sheet.getRange(2, 2, sheet.getMaxRows() - 1, days.length);
-  markRange.setHorizontalAlignment('center');
-  sheet.setColumnWidths(2, days.length, 40);
   sheet.setFrozenRows(1);
   sheet.setFrozenColumns(1);
   sheet.setConditionalFormatRules([
@@ -183,24 +190,42 @@ function createMonthSheet_(monthKey) {
   return sheet;
 }
 
-// その月のシートにいる人と、1人ずつの休みの希望と出勤を返す
+// その月のシートにいる人と、1人ずつの休みの希望・出勤・提出したかどうかを返す
+// 希望が手で書いてある人は、「済」がなくても提出済みとして扱う
 function readPeople_(monthKey) {
   const sheet = getMonthSheet_(monthKey);
   if (!sheet) return [];
 
   const days = listDays_(monthKey);
+  const submittedRows = readSubmittedRows_(sheet, days.length + 2);
   const people = new Map();
-  for (const { name, cells } of readRows_(sheet, days.length)) {
+  for (const { row, name, cells } of readRows_(sheet, days.length)) {
     if (people.has(name)) continue;
-    const person = { name, requests: {}, shifts: {} };
+    const person = { name, requests: {}, shifts: {}, isSubmitted: submittedRows.has(row) };
     days.forEach(({ dateKey }, index) => {
       const { isWorking, request } = parseMark_(cells[index]);
       if (isWorking) person.shifts[dateKey] = true;
       if (request) person.requests[dateKey] = request;
     });
+    person.isSubmitted ||= Object.keys(person.requests).length > 0;
     people.set(name, person);
   }
   return [...people.values()];
+}
+
+// 「提出」の列に何か書いてある行の番号。この列ができる前に作ったシートには、列がないことがある
+function readSubmittedRows_(sheet, column) {
+  if (sheet.getMaxColumns() < column || sheet.getLastRow() < 2) return new Set();
+  const marks = sheet.getRange(2, column, sheet.getLastRow() - 1, 1).getDisplayValues();
+  return new Set(marks.flatMap(([text], index) => (text.trim() ? [index + 2] : [])));
+}
+
+function markSubmitted_(sheet, monthKey, name) {
+  const column = listDays_(monthKey).length + 2;
+  addColumnsIfNeeded_(sheet, column);
+  sheet.getRange(1, column).setValue(SUBMIT_HEADER).setFontWeight('bold');
+  const { row } = readRows_(sheet, 0).find((other) => other.name === name);
+  sheet.getRange(row, column).setValue(SUBMIT_MARK).setHorizontalAlignment('center');
 }
 
 function readRows_(sheet, dayCount) {
@@ -223,6 +248,11 @@ function addMissingRows_(sheet, names) {
 function addRowsIfNeeded_(sheet, rowCount) {
   const missingRows = rowCount - sheet.getMaxRows();
   if (missingRows > 0) sheet.insertRowsAfter(sheet.getMaxRows(), missingRows);
+}
+
+function addColumnsIfNeeded_(sheet, columnCount) {
+  const missingColumns = columnCount - sheet.getMaxColumns();
+  if (missingColumns > 0) sheet.insertColumnsAfter(sheet.getMaxColumns(), missingColumns);
 }
 
 // 意味が変わるマスだけを書きかえる。手で書いたメモなど、決めた文字以外のものは消さない
@@ -263,7 +293,31 @@ function renameInMonthSheets_(newNames) {
   for (const { sheet, row, newName } of changes) sheet.getRange(row, 1).setValue(newName);
 }
 
+// 今月からあとのシートに、まだいないスタッフの行を足す。過去の月には、そのときいなかった人を足さない
+function addStaffToMonthSheets_(names) {
+  for (const { sheet } of listMonthSheetsFromNow_()) addMissingRows_(sheet, names);
+}
+
+// 辞めた人の行を、来月からあとのシートから消す。今月のシートからは、何も入っていない行だけを消す
+function removeStaffFromMonthSheets_(names) {
+  for (const { sheet, monthKey } of listMonthSheetsFromNow_()) {
+    const rows = readRows_(sheet, listDays_(monthKey).length)
+      .filter(({ name, cells }) => names.includes(name) && (monthKey > getThisMonthKey_() || cells.every((text) => !text)));
+    for (const { row } of rows.reverse()) sheet.deleteRow(row);
+  }
+}
+
+function listMonthSheetsFromNow_() {
+  return getBook_().getSheets()
+    .map((sheet) => ({ sheet, monthKey: toMonthKey_(sheet.getName()) }))
+    .filter(({ monthKey }) => monthKey >= getThisMonthKey_());
+}
+
 // 月と日付の形を変える
+function getThisMonthKey_() {
+  return Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM');
+}
+
 function toSheetName_(monthKey) {
   const [year, month] = monthKey.split('-').map(Number);
   return `${year}年${month}月`;
