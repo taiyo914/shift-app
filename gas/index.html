@@ -570,7 +570,7 @@ th.name.is-unsubmitted { padding-right: 30px; background: var(--alert); }
         <div class="calendar" id="closed-calendar"></div>
       </div>
       <div class="rule">
-        <h3>③ 曜日ごとの出勤人数の下限と上限</h3>
+        <h3>③ 曜日ごとの出勤人数の上限と下限</h3>
         <div class="fields" id="limit-fields"></div>
         <p class="note">ふだんは下限の人数で作り、最低出勤日数に足りない人がいるときだけ増やします。</p>
         <p class="note">人が足りない日でも、休みの希望を優先します。足りない分は、人数不足のまま残します。</p>
@@ -1663,7 +1663,7 @@ function renderLimitFields() {
   ];
   $('limit-fields').replaceChildren(
     ...['', ...weekdays.map((weekday) => WEEKDAYS[weekday])].map((label) => createElement('span', { textContent: label })),
-    ...createRow('min', '下限'), ...createRow('max', '上限'));
+    ...createRow('max', '上限'), ...createRow('min', '下限'));
 }
 
 // 下限が上限より大きくならないように、片方を変えたら、もう片方も合わせる
