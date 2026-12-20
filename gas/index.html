@@ -13,7 +13,6 @@
   --soft: #f3f5f8;
   --paper: #ffffff;
   --main: #2055c8;
-  --main-soft: #e3eefa;
   --off: #e8e3f6;
   --off-ink: #56409a;
   --paid: #d9f0e4;
@@ -92,7 +91,7 @@ h2 { margin: 16px 0 8px; font-size: 17px; }
 
 .narrow { max-width: 520px; margin: 0 auto; }
 
-#request-month, #person-select, .staff-row input {
+#request-month, #person-select, .staff-row input:not([type="checkbox"]) {
   min-height: 42px;
   padding: 6px 10px;
   border: 1px solid var(--line);
@@ -109,11 +108,16 @@ h2 { margin: 16px 0 8px; font-size: 17px; }
   padding-right: 40px;
   background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6776' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 18px;
 }
-.staff-row { display: flex; gap: 8px; margin-bottom: 8px; }
-.staff-row input { flex: 1; min-width: 0; }
-.staff-row.is-removed { flex-wrap: wrap; }
+.staff-row { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+.staff-name-line { display: flex; gap: 8px; width: 100%; }
+.staff-name-line input { flex: 1; min-width: 0; }
+.staff-row label { display: flex; align-items: center; gap: 6px; min-height: 36px; font-size: 14px; }
+.staff-row input[type="number"] { width: 60px; min-height: 36px; padding: 4px; text-align: center; }
+.staff-row input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--main); }
 .staff-row.is-removed input { background: var(--soft); color: var(--sub); text-decoration: line-through; }
-.staff-row.is-removed p { width: 100%; margin: -4px 0 4px; color: var(--bad-ink); font-size: 13px; }
+.staff-row.is-removed p { margin: 0; color: var(--bad-ink); font-size: 13px; }
+#limit-conflict { margin: 8px 0; padding: 10px 12px; border-radius: 8px; background: var(--alert); font-size: 13px; }
+#limit-conflict:empty { display: none; }
 [data-save] { min-width: 96px; }
 
 .app-bar .header-inner { flex-wrap: nowrap; gap: 8px; min-height: 54px; padding-top: 8px; padding-bottom: 8px; }
@@ -132,7 +136,6 @@ h2 { margin: 16px 0 8px; font-size: 17px; }
 /* 見るだけの表と見分けられるように、シフトの編集中だけ、白い帯の下に出す */
 #editing-bar { background: var(--main); color: #fff; font-size: 15px; font-weight: 700; }
 #editing-bar .header-inner { justify-content: flex-start; gap: 6px; padding-top: 7px; padding-bottom: 7px; }
-.app-bar #open-setting { border: 1px solid var(--line); }
 .app-bar .open-request { background: var(--main); color: #fff; font-weight: 600; }
 
 .button.strong { border: 2px solid var(--main); color: var(--main); font-weight: 700; }
@@ -184,7 +187,7 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
 #image-dialog img { display: block; max-width: 100%; max-height: 68vh; margin: 0 auto; border: 1px solid var(--line); }
 #image-dialog p { max-width: 400px; margin: 12px 0; }
 #download-image { display: grid; place-items: center; text-decoration: none; }
-#auto-assign { display: flex; align-items: center; gap: 4px; padding: 6px 14px 6px 12px; }
+#auto-assign, #open-setting { display: flex; align-items: center; gap: 4px; padding: 6px 14px 6px 12px; }
 #toggle-editing { min-width: 168px; min-height: 38px; padding: 4px 11px; }
 #toggle-editing span { display: flex; align-items: center; justify-content: center; gap: 6px; }
 #view-save-status:empty, #no-shift-message:empty { display: none; }
@@ -241,9 +244,8 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
 .calendar button.is-closed small { color: var(--sub); }
 /* 設定の画面で、日曜と祝日のほかに全員休みにした日 */
 .calendar button.is-chosen { border-color: var(--main); background: var(--main); color: #fff; }
-#closed-calendar { max-width: 420px; margin-top: 4px; }
+#closed-calendar { max-width: 420px; margin-top: 8px; }
 #closed-calendar button { min-height: 48px; }
-.closed-month { justify-content: center; max-width: 420px; margin: 8px 0 4px; }
 
 .is-off { background: var(--off) !important; color: var(--off-ink); }
 .is-paid { background: var(--paid) !important; color: var(--paid-ink); }
@@ -303,9 +305,11 @@ th.total, td.total { min-width: 48px; background: var(--soft); }
 .mark.requested { font-size: 13px; font-weight: 700; }
 .mark.triple { background: var(--triple); }
 .mark.bad { background: var(--bad) !important; color: var(--bad-ink); font-weight: 700; }
-td.short { background: var(--bad); color: var(--bad-ink); font-weight: 700; }
-td.over { background: var(--main-soft); color: var(--main); }
-td.count { font-size: 13px; font-variant-numeric: tabular-nums; }
+td.bad, td.total.bad { background: var(--bad); color: var(--bad-ink); font-weight: 700; }
+td.count { font-size: 14px; font-variant-numeric: tabular-nums; }
+/* 人数の下に出す下限〜上限と、出勤日数の下に出す最低の日数 */
+.sub-number { display: block; color: var(--sub); font-size: 10px; font-weight: 400; line-height: 1.1; white-space: nowrap; }
+td.count, td.total { line-height: 1.2; }
 
 /* 日付を縦に並べた表。下に動かしても名前が見えるように、上に固定する */
 .table-wrap.is-vertical {
@@ -385,8 +389,8 @@ th.name.is-unsubmitted { padding-right: 30px; background: var(--alert); }
 .rule .fields { margin: 8px 0; }
 .rule p { margin: 4px 0 0; }
 
-.fields { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-.fields label { font-size: 13px; color: var(--sub); text-align: center; }
+.fields { display: grid; grid-template-columns: auto repeat(6, 1fr); align-items: center; gap: 6px; }
+.fields span { font-size: 13px; color: var(--sub); text-align: center; }
 .fields input {
   display: block;
   width: 100%;
@@ -402,8 +406,13 @@ th.name.is-unsubmitted { padding-right: 30px; background: var(--alert); }
 
 @media (max-width: 600px) {
   .header-inner { gap: 8px; }
-  .app-bar #open-setting { padding: 4px 9px; }
-  #open-setting span { display: none; }
+  /* 1行に並べるため、「未保存」の文字は出さない。保存ボタンが押せるかどうかでわかる */
+  #edit-tools [data-save-status] { display: none; }
+  #edit-tools [data-save] { min-width: 68px; padding: 6px 12px; }
+  #edit-tools .row { gap: 5px; }
+  #edit-tools .sub-tools { gap: 4px 16px; }
+  #auto-assign, #open-setting { padding: 6px 8px; }
+  .is-vertical .name .sub-number { white-space: normal; }
   .month { gap: 0; }
   .month strong { min-width: 114px; font-size: 15px; }
   #toggle-editing { min-width: 138px; padding: 6px; font-size: 13px; }
@@ -424,10 +433,6 @@ th.name.is-unsubmitted { padding-right: 30px; background: var(--alert); }
       <button class="open-request push-right" id="open-request">
         <svg class="line-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4 18-7z"/></svg>
         希望を出す
-      </button>
-      <button id="open-setting" aria-label="設定">
-        <svg class="line-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19.2 10.2L21.9 10.4L21.9 13.6L19.2 13.8L18.3 15.8L20.1 17.9L17.9 20.1L15.8 18.3L13.8 19.2L13.6 21.9L10.4 21.9L10.2 19.2L8.2 18.3L6.1 20.1L3.9 17.9L5.7 15.8L4.8 13.8L2.1 13.6L2.1 10.4L4.8 10.2L5.7 8.2L3.9 6.1L6.1 3.9L8.2 5.7L10.2 4.8L10.4 2.1L13.6 2.1L13.8 4.8L15.8 5.7L17.9 3.9L20.1 6.1L18.3 8.2Z"/><circle cx="12" cy="12" r="3"/></svg>
-        <span>設定</span>
       </button>
     </div>
   </div>
@@ -455,10 +460,10 @@ th.name.is-unsubmitted { padding-right: 30px; background: var(--alert); }
   </div>
 
   <section id="screen-request" class="narrow">
-    <h2><label for="person-select">① 自分の名前を選ぶ</label></h2>
-    <select id="person-select"></select>
-    <h2><label for="request-month">② 希望を提出する月を選ぶ</label></h2>
+    <h2><label for="request-month">① 希望を提出する月を選ぶ</label></h2>
     <select id="request-month"></select>
+    <h2><label for="person-select">② 自分の名前を選ぶ</label></h2>
+    <select id="person-select"></select>
     <div id="steps-after-person">
       <h2>③ 休みたい日を選ぶ</h2>
       <p class="note">日付を押すと、1回で「希望休」、2回で「有給」、3回でもとに戻ります。<br>灰色の日は全員休みなので、選ばなくて大丈夫です。<br>休みたい日がないときも、何も選ばずに提出してください。</p>
@@ -500,6 +505,10 @@ th.name.is-unsubmitted { padding-right: 30px; background: var(--alert); }
           <svg class="line-icon" viewBox="2.7 2.3 20 20" width="17" height="17" aria-hidden="true"><path d="M4 8h4.2a2.8 2.8 0 1 1 4.6 0H17v4.2a2.8 2.8 0 1 1 0 4.6V21H4v-4.2a2.8 2.8 0 1 0 0-4.6z"/></svg>
           シフトを自動で作る
         </button>
+        <button class="button" id="open-setting">
+          <svg class="line-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19.2 10.2L21.9 10.4L21.9 13.6L19.2 13.8L18.3 15.8L20.1 17.9L17.9 20.1L15.8 18.3L13.8 19.2L13.6 21.9L10.4 21.9L10.2 19.2L8.2 18.3L6.1 20.1L3.9 17.9L5.7 15.8L4.8 13.8L2.1 13.6L2.1 10.4L4.8 10.2L5.7 8.2L3.9 6.1L6.1 3.9L8.2 5.7L10.2 4.8L10.4 2.1L13.6 2.1L13.8 4.8L15.8 5.7L17.9 3.9L20.1 6.1L18.3 8.2Z"/><circle cx="12" cy="12" r="3"/></svg>
+          設定
+        </button>
         <div class="row push-right">
           <span class="note" data-save-status="shift" aria-live="polite"></span>
           <button class="button primary" data-save="shift">保存</button>
@@ -523,7 +532,7 @@ th.name.is-unsubmitted { padding-right: 30px; background: var(--alert); }
     </div>
     <div class="table-wrap" id="shift-table-wrap"><table id="shift-table"></table></div>
     <div class="legend">
-      <span><i style="background:var(--closed)"></i>全員休み</span>
+      <span><i style="background:var(--closed)"></i>休み</span>
       <span data-editing-only><i style="background:var(--off)"></i>希望休</span>
       <span data-editing-only><i style="background:var(--paid)"></i>有給</span>
       <span><i style="background:var(--triple)"></i>3連勤</span>
@@ -532,14 +541,17 @@ th.name.is-unsubmitted { padding-right: 30px; background: var(--alert); }
   </section>
 
   <div id="screen-setting" class="narrow">
-    <section class="setting-section">
-      <div class="title-row">
-        <h2>シフトのルール</h2>
-        <div class="row push-right">
-          <span class="note" data-save-status="rule" aria-live="polite"></span>
-          <button class="button primary" data-save="rule">保存</button>
-        </div>
+    <div class="title-row">
+      <h2 id="setting-title"></h2>
+      <div class="row push-right">
+        <span class="note" data-save-status="setting" aria-live="polite"></span>
+        <button class="button primary" data-save="setting">保存</button>
       </div>
+    </div>
+    <p class="note" id="setting-note"></p>
+
+    <section class="setting-section">
+      <h2>シフトのルール</h2>
       <div class="rules-guide note">
         <p>シフトの自動生成は、ここに書いてあるルールで決めています。修正したいときは AI に頼んでネ。</p>
         <p>頼み方の例：</p>
@@ -555,16 +567,12 @@ th.name.is-unsubmitted { padding-right: 30px; background: var(--alert); }
       <div class="rule">
         <h3>② 日曜と祝日は全員休み</h3>
         <p class="note">ほかにも全員休みにしたい日があれば、日付を押してください。もう一度押すと、もとに戻ります。</p>
-        <div class="month closed-month">
-          <button class="button" data-closed-month-offset="-1" aria-label="前の月"><svg class="line-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15.5 5l-7 7 7 7"/></svg></button>
-          <strong id="closed-month"></strong>
-          <button class="button" data-closed-month-offset="1" aria-label="次の月"><svg class="line-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8.5 5l7 7-7 7"/></svg></button>
-        </div>
         <div class="calendar" id="closed-calendar"></div>
       </div>
       <div class="rule">
-        <h3>③ 曜日ごとに必要な人数</h3>
-        <div class="fields" id="required-fields"></div>
+        <h3>③ 曜日ごとの出勤人数の下限と上限</h3>
+        <div class="fields" id="limit-fields"></div>
+        <p class="note">ふだんは下限の人数で作り、最低出勤日数に足りない人がいるときだけ増やします。</p>
         <p class="note">人が足りない日でも、休みの希望を優先します。足りない分は、人数不足のまま残します。</p>
       </div>
       <div class="rule">
@@ -573,24 +581,30 @@ th.name.is-unsubmitted { padding-right: 30px; background: var(--alert); }
       </div>
       <div class="rule">
         <h3>⑤ 3連勤は月に1人1回まで</h3>
-        <p class="note">1回までなら入れますが、3連勤はできるだけ少なくします。</p>
+        <p class="note">1回までなら入れますが、3連勤はできるだけ少なくします。下の「スタッフ」で「3連勤は何回でもOK」にした人だけは、2回以上入ることがあります。</p>
       </div>
       <div class="rule">
-        <h3>⑥ 出勤日数は、全員なるべく同じにする</h3>
-        <p class="note">有給は、1日出勤したのと同じに数えます。</p>
+        <h3>⑥ 1人ずつの最低出勤日数を守る</h3>
+        <p class="note">日数は、下の「スタッフ」で決めます。各曜日の出勤人数の上限よりこちらを優先します。連勤と休みの希望のルールは、こちらより優先します。</p>
+      </div>
+      <div class="rule">
+        <h3>⑦ 出勤日数は、全員なるべく同じにする</h3>
+        <p class="note">最低出勤日数が多い人は、そのぶん多くなります。有給は、1日出勤したのと同じに数えます（⑥も同じです）。</p>
       </div>
     </section>
 
     <section class="setting-section">
-      <div class="title-row">
-        <h2>スタッフ</h2>
-        <div class="row push-right">
-          <span class="note" data-save-status="staff" aria-live="polite"></span>
-          <button class="button primary" data-save="staff">保存</button>
-        </div>
-      </div>
+      <h2>スタッフ</h2>
+      <p class="note">名前を変えると、ほかの月の名前も一緒に変わります。人を入れ替えるときは、削除してから追加してください。</p>
+      <p id="limit-conflict" aria-live="polite"></p>
       <div id="staff-list"></div>
       <button class="button" id="add-staff">＋ スタッフを追加</button>
+    </section>
+
+    <section class="setting-section">
+      <h2>この設定をデフォルトにする</h2>
+      <p class="note">デフォルト設定にすると、まだ何も保存していない月は、最初からこの設定（②で選んだ休みの日は除く）になります。すでに希望やシフトが入っている月は変わりません。</p>
+      <button class="button" id="save-template">デフォルト設定にする</button>
     </section>
   </div>
 </main>
@@ -625,12 +639,20 @@ const MONDAY_HOLIDAYS = { '1-2': '成人の日', '7-3': '海の日', '9-3': '敬
 // ルール④ 連勤は3日まで
 const MAX_STREAK = 3;
 
-// ルール⑤ 3日以上の連勤は、1人につき月1回まで
+// ルール⑤ 3日以上の連勤は、1人につき月1回まで。「3連勤は何回でもOK」の人（canRepeatStreak）は、何回でもよい
 const LONG_STREAK = 3;
 const MAX_LONG_STREAKS_PER_MONTH = 1;
 
-// 自動作成で試す案の数。増やすと良い案が見つかりやすくなり、そのぶん時間がかかる
-const AUTO_TRIALS = 1000;
+// ルール③⑤⑥⑦ 自動作成で、案の悪さを点数にするときの重さ。数字が大きいものほど先に守る
+// 下限より少ない人数、足りない出勤日数、上限より多い人数、下限より多い人数、出勤日数のばらつき、3連勤の回数の順
+const PENALTY = { belowMin: 100000, lackingDays: 100000, overMax: 1000, aboveMin: 50, unevenDays: 10, longStreak: 1 };
+
+// 自動作成で、マスを変えてみる回数。増やすと良い案が見つかりやすくなり、そのぶん時間がかかる
+const AUTO_TRIALS = 120000;
+
+// 自動作成で、悪くなる変え方をどのくらい許すか。行き詰まらないように、大きい値から始めて小さくしていく
+// start が小さいと、最低出勤日数を限界まで多くしたときに1日足りない案になりやすい（PENALTY を変えたら見直す）
+const AUTO_TOLERANCE = { start: 30000, end: 1 };
 
 // 日付を「2027-01-05」の形にする
 function toDateKey(year, month, day) {
@@ -700,7 +722,8 @@ function countStreakBeforeMonth(workedDays, year, month) {
 }
 
 // 長い連勤を探して、ルール④⑤に合っているかどうかの種類を付ける
-function findLongStreaks(workedDays, year, month) {
+function findLongStreaks(workedDays, { year, month }, canRepeatStreak) {
+  const maxCount = canRepeatStreak ? Infinity : MAX_LONG_STREAKS_PER_MONTH;
   const streaks = [];
   let current = { length: countStreakBeforeMonth(workedDays, year, month), keys: [] };
   for (const { key } of listDays(year, month)) {
@@ -718,145 +741,171 @@ function findLongStreaks(workedDays, year, month) {
     .filter(({ length, keys }) => length >= Math.min(LONG_STREAK, MAX_STREAK + 1) && keys.length > 0)
     .map((streak, index) => {
       if (streak.length > MAX_STREAK) return { ...streak, type: 'tooLong' };
-      return { ...streak, type: index < MAX_LONG_STREAKS_PER_MONTH ? 'allowed' : 'tooMany' };
+      return { ...streak, type: index < maxCount ? 'allowed' : 'tooMany' };
     });
 }
 
-// 条件を守りながら、1日目から順に出勤する人を決めた案を1つ作る
-// retiredCounts は、辞めた人の出勤が残っている人数。引いておかないと、その分だけ人が多くなる
-function buildRandomPlan({ staffIds, requests, shifts, required, closedDays, retiredCounts, year, month }) {
-  const days = listDays(year, month).map((day) => ({ ...day, isClosed: isClosedDay(day, closedDays) }));
+// 誰も出勤しない案から始めて、マスを少しずつ変えながら案を良くしていく。点数がいちばん小さかった案を返す
+// days には、日ごとに isClosed と、出勤人数の下限 min・上限 max を付けておく
+function createBestPlan({ days, staff, requests, shifts, year, month }) {
+  const people = staff.map((person) => createPlanPerson(person, days, requests[person.name] ?? {},
+    countStreakBeforeMonth(shifts[person.name] ?? {}, year, month)));
+  const openDayIndexes = days.flatMap(({ isClosed }, index) => (isClosed ? [] : [index]));
+  const copyWorked = () => people.map(({ worked }) => [...worked]);
 
-  // 有給を出勤と同じ1日として数えないと、有給を取った人の出勤がほかの日に増えてしまう
-  const people = staffIds.map((id) => ({
-    id,
-    load: days.filter(({ key, isClosed }) => !isClosed && requests[id]?.[key] === 'paid').length,
-    streak: countStreakBeforeMonth(shifts[id] ?? {}, year, month),
-    longStreaks: 0,
-    worked: {},
-  }));
-
-  let shortage = 0;
-  for (const { key, weekday, isClosed } of days) {
-    const requiredCount = isClosed ? 0 : Math.max(0, required[weekday] - retiredCounts[key]);
-    const chosen = people
-      .filter((person) => canWork(person, requests[person.id]?.[key]))
-      .map((person) => ({ person, priority: getPriority(person) }))
-      .sort((a, b) => a.priority - b.priority)
-      .slice(0, requiredCount)
-      .map(({ person }) => person);
-    shortage += requiredCount - chosen.length;
-
-    for (const person of people) {
-      if (!chosen.includes(person)) {
-        person.streak = 0;
-        continue;
-      }
-      person.worked[key] = true;
-      person.load++;
-      person.streak++;
-      if (person.streak === LONG_STREAK) person.longStreaks++;
+  let penalty = calculatePenalty(people, days);
+  let best = { penalty, worked: copyWorked() };
+  for (let trial = 0; openDayIndexes.length > 0 && trial < AUTO_TRIALS; trial++) {
+    const cells = pickCells(people, openDayIndexes);
+    flipCells(cells);
+    const isAllowed = cells.every(({ person, dayIndex }) => person.canWork[dayIndex] && keepsStreakRules(person));
+    const nextPenalty = isAllowed ? calculatePenalty(people, days) : Infinity;
+    const tolerance = AUTO_TOLERANCE.start * (AUTO_TOLERANCE.end / AUTO_TOLERANCE.start) ** (trial / AUTO_TRIALS);
+    if (Math.random() >= Math.exp((penalty - nextPenalty) / tolerance)) {
+      flipCells(cells);
+      continue;
     }
+    penalty = nextPenalty;
+    if (penalty < best.penalty) best = { penalty, worked: copyWorked() };
   }
 
+  return Object.fromEntries(staff.map(({ name }, index) =>
+    [name, Object.fromEntries(days.flatMap(({ key }, dayIndex) => (best.worked[index][dayIndex] ? [[key, true]] : [])))]));
+}
+
+// ルール①② 休みの希望がある日と全員休みの日は、出勤できない日にする。人が足りなくても、休みの希望を優先する
+// 有給を出勤と同じ1日として数えないと、有給を取った人の出勤がほかの日に増えてしまう
+function createPlanPerson({ minDays, canRepeatStreak }, days, requests, streakBefore) {
   return {
-    shortage,
-    penalty: calculatePenalty(people, shortage),
-    worked: Object.fromEntries(people.map(({ id, worked }) => [id, worked])),
+    minDays,
+    canRepeatStreak,
+    streakBefore,
+    paidDays: days.filter(({ key, isClosed }) => !isClosed && requests[key] === 'paid').length,
+    canWork: days.map(({ key, isClosed }) => !isClosed && !requests[key]),
+    worked: days.map(() => false),
   };
 }
 
-// ルール①③④⑤ その日に出勤させてよいか調べる。人が足りなくても、休みの希望を優先する
-function canWork({ streak, longStreaks }, request) {
-  const isRequestedOff = Boolean(request);
-  const exceedsMaxStreak = streak + 1 > MAX_STREAK;
-  const exceedsLongStreaks = streak + 1 === LONG_STREAK && longStreaks >= MAX_LONG_STREAKS_PER_MONTH;
-  return !isRequestedOff && !exceedsMaxStreak && !exceedsLongStreaks;
+// 変えるマスを選ぶ。1マスだけ変えるか、同じ日の人を入れ替えるか、同じ人の日を入れ替える
+function pickCells(people, dayIndexes) {
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  const cell = { person: pick(people), dayIndex: pick(dayIndexes) };
+  const others = [null, { ...cell, person: pick(people) }, { ...cell, dayIndex: pick(dayIndexes) }];
+  const other = pick(others);
+  const isSwap = other && other.person.worked[other.dayIndex] !== cell.person.worked[cell.dayIndex];
+  return isSwap ? [cell, other] : [cell];
 }
 
-// ルール⑤⑥ 出勤を割り当てる順番を決める。数字が小さい人から選ばれる
-function getPriority({ load, streak }) {
-  const longStreakDelay = streak + 1 === LONG_STREAK ? 1.5 : 0;
-  const randomDelay = Math.random() * 2;
-  return load + longStreakDelay + randomDelay;
+function flipCells(cells) {
+  for (const { person, dayIndex } of cells) person.worked[dayIndex] = !person.worked[dayIndex];
 }
 
-// ルール③⑤⑥ 案の悪さを点数にする。人数不足、出勤日数の差、長い連勤の順に重く見る
-function calculatePenalty(people, shortage) {
-  const loads = people.map(({ load }) => load);
-  const loadGap = Math.max(...loads) - Math.min(...loads);
-  const longStreaks = people.reduce((sum, person) => sum + person.longStreaks, 0);
-  return shortage * 1000 + loadGap * 10 + longStreaks;
-}
-
-// 案をたくさん作って、点数がいちばん小さい（いちばん良い）案を選ぶ
-function createBestPlan(conditions) {
-  let best = buildRandomPlan(conditions);
-  for (let trial = 1; trial < AUTO_TRIALS; trial++) {
-    const plan = buildRandomPlan(conditions);
-    if (plan.penalty < best.penalty) best = plan;
+// ルール④⑤ 連勤のルールを守っているか調べる
+function keepsStreakRules({ worked, streakBefore, canRepeatStreak }) {
+  let streak = streakBefore;
+  let longStreaks = 0;
+  for (const isWorking of worked) {
+    streak = isWorking ? streak + 1 : 0;
+    if (streak > MAX_STREAK) return false;
+    if (streak === LONG_STREAK) longStreaks++;
   }
-  return best;
+  return canRepeatStreak || longStreaks <= MAX_LONG_STREAKS_PER_MONTH;
+}
+
+// ルール③⑤⑥⑦ 案の悪さを点数にする。人数の多すぎと出勤日数のばらつきは、1か所にかたまらないように2乗する
+function calculatePenalty(people, days) {
+  let penalty = 0;
+  days.forEach(({ min, max }, dayIndex) => {
+    let count = 0;
+    for (const { worked } of people) if (worked[dayIndex]) count++;
+    if (count < min) penalty += (min - count) * PENALTY.belowMin;
+    if (count > min) penalty += (count - min) ** 2 * PENALTY.aboveMin;
+    if (count > max) penalty += (count - max) ** 2 * PENALTY.overMax;
+  });
+
+  const loads = people.map(({ worked, paidDays }) => worked.filter(Boolean).length + paidDays);
+  const average = loads.reduce((sum, load) => sum + load, 0) / loads.length;
+  people.forEach(({ minDays, worked, streakBefore }, index) => {
+    penalty += Math.max(0, minDays - loads[index]) * PENALTY.lackingDays;
+    penalty += (loads[index] - average) ** 2 * PENALTY.unevenDays;
+    penalty += countLongStreaks(worked, streakBefore) * PENALTY.longStreak;
+  });
+  return penalty;
+}
+
+function countLongStreaks(worked, streakBefore) {
+  let streak = streakBefore;
+  return worked.filter((isWorking) => {
+    streak = isWorking ? streak + 1 : 0;
+    return streak === LONG_STREAK;
+  }).length;
 }
 </script>
 
 <script id="preview-server">
 // このファイルをブラウザで直接開いたときだけ使う、スプレッドシートの代わり。この端末の中（localStorage）に保存する
 // 関数の名前と、受け渡すデータの形は「コード.gs」と同じにする。入力の確認は省いている
-const PREVIEW_KEY = 'shift-app-preview';
+const PREVIEW_KEY = 'shift-app-preview-monthly';
 
-// 最初に入っている仮の中身。required は日曜から土曜の順
+// 最初に入っている仮の中身。limits は日曜から土曜の順
+// template はデフォルト設定。months には、何か保存した月だけが入る。その月のスタッフと設定は、デフォルト設定とは別に持つ
 const PREVIEW_DATA = {
-  staff: ['Aさん', 'Bさん', 'Cさん', 'Dさん', 'Eさん', 'Fさん', 'Gさん'],
-  required: [0, 3, 3, 4, 3, 3, 3],
-  closedDays: [],
+  template: {
+    staff: ['Aさん', 'Bさん', 'Cさん', 'Dさん', 'Eさん', 'Fさん', 'Gさん']
+      .map((name) => ({ name, minDays: 0, canRepeatStreak: false })),
+    limits: [0, 3, 3, 4, 3, 3, 3].map((count) => ({ min: count, max: count })),
+  },
   months: {},
 };
 
 const previewServer = {
   loadMonth(monthKey) {
-    const { staff, required, closedDays, months } = loadPreview();
     const [year, month] = monthKey.split('-').map(Number);
     const previousMonthKey = toMonthKey({ year: month === 1 ? year - 1 : year, month: month === 1 ? 12 : month - 1 });
-    return {
-      staff,
-      required,
-      closedDays,
-      months: [previousMonthKey, monthKey].map((key) => ({ monthKey: key, people: months[key] ?? [] })),
-    };
+    return { months: [previousMonthKey, monthKey].map((key) => ({ monthKey: key, ...getPreviewMonth(loadPreview(), key) })) };
   },
   saveRequests({ monthKey, name, requests }) {
-    changePreview((book) => Object.assign(findPreviewPerson(book, monthKey, name), { requests, isSubmitted: true }));
+    changePreviewMonth(monthKey, ({ people }) => {
+      Object.assign(people.find((person) => person.name === name), { requests, isSubmitted: true });
+    });
   },
   saveShifts({ monthKey, shifts }) {
-    changePreview((book) => {
-      for (const name of Object.keys(shifts)) findPreviewPerson(book, monthKey, name);
-      for (const person of book.months[monthKey]) {
-        person.shifts = Object.fromEntries((shifts[person.name] ?? []).map((dateKey) => [dateKey, true]));
-      }
+    changePreviewMonth(monthKey, ({ people }) => {
+      for (const person of people) person.shifts = Object.fromEntries((shifts[person.name] ?? []).map((dateKey) => [dateKey, true]));
     });
   },
-  saveRules({ required, addedClosedDays, removedClosedDays }) {
-    changePreview((book) => {
-      book.required = required;
-      book.closedDays = [...new Set([...book.closedDays, ...addedClosedDays])].filter((key) => !removedClosedDays.includes(key)).sort();
+  saveSetting({ monthKey, staff, limits, closedDays }) {
+    changePreviewMonth(monthKey, (savedMonth, book) => {
+      const removedNames = listRemovedNames(savedMonth.people.map(({ name }) => name), staff);
+      savedMonth.people = savedMonth.people.filter(({ name }) => !removedNames.includes(name));
+      const newNames = new Map(staff.filter(({ before }) => before).map(({ before, name }) => [before, name]));
+      const everyone = Object.values(book.months).flatMap((other) => [...other.people, ...other.setting.staff]);
+      for (const person of [...everyone, ...book.template.staff]) person.name = newNames.get(person.name) ?? person.name;
+
+      const newStaff = staff.map(({ before, ...person }) => person);
+      savedMonth.setting = { staff: newStaff, limits, closedDays };
+      savedMonth.people = newStaff.map(({ name }) => savedMonth.people.find((person) => person.name === name) ?? createPreviewPerson(name));
     });
   },
-  saveStaff({ staff }) {
-    changePreview((book) => {
-      const newNames = new Map(staff.map(({ before, name }) => [before, name]));
-      const removedNames = listRemovedNames(book.staff, staff);
-      for (const person of Object.values(book.months).flat()) person.name = newNames.get(person.name) ?? person.name;
-      for (const monthKey of Object.keys(book.months).filter(isAfterThisMonth)) {
-        book.months[monthKey] = book.months[monthKey].filter(({ name }) => !removedNames.includes(name));
-      }
-      book.staff = staff.map(({ name }) => name);
-    });
+  saveTemplate({ staff, limits }) {
+    changePreview((book) => { book.template = { staff, limits }; });
   },
 };
 
 function loadPreview() {
   return { ...structuredClone(PREVIEW_DATA), ...JSON.parse(localStorage.getItem(PREVIEW_KEY)) };
+}
+
+// まだ何も保存していない月は、デフォルト設定にする
+function getPreviewMonth({ template, months }, monthKey) {
+  return months[monthKey] ?? {
+    setting: { ...structuredClone(template), closedDays: [], isDefault: true },
+    people: template.staff.map(({ name }) => createPreviewPerson(name)),
+  };
+}
+
+function createPreviewPerson(name) {
+  return { name, requests: {}, shifts: {}, isSubmitted: false };
 }
 
 function changePreview(change) {
@@ -865,11 +914,13 @@ function changePreview(change) {
   localStorage.setItem(PREVIEW_KEY, JSON.stringify(book));
 }
 
-function findPreviewPerson(book, monthKey, name) {
-  book.months[monthKey] ??= book.staff.map((staffName) => ({ name: staffName, requests: {}, shifts: {} }));
-  const people = book.months[monthKey];
-  if (!people.some((person) => person.name === name)) people.push({ name, requests: {}, shifts: {} });
-  return people.find((person) => person.name === name);
+function changePreviewMonth(monthKey, change) {
+  changePreview((book) => {
+    const savedMonth = getPreviewMonth(book, monthKey);
+    savedMonth.setting.isDefault = false;
+    book.months[monthKey] = savedMonth;
+    change(savedMonth, book);
+  });
 }
 </script>
 
@@ -889,7 +940,7 @@ const NEXT_REQUEST = { none: 'off', off: 'paid', paid: 'none' };
 const SCREENS = ['request', 'shift', 'setting'];
 
 // 「保存」ボタンごとの、保存のしかた。ほかの保存ボタンの、保存していない変更は一緒に保存しない
-const SAVE_TASKS = { request: saveRequests, shift: saveShifts, rule: saveRules, staff: saveStaff };
+const SAVE_TASKS = { request: saveRequests, shift: saveShifts, setting: saveSetting };
 const UNSAVED = '未保存';
 
 // 希望を集めるときに送るリンクの最後に付ける文字。付いていると「希望を出す」画面から始まる
@@ -903,14 +954,16 @@ const NO_PERSON = '';
 
 // スプレッドシートから読んだデータ。スタッフは名前で見分ける
 // submitted は、その月の希望を一度でも提出した人。休みたい日がなくても、提出すれば入る
-// closedDays は、日曜と祝日のほかに全員休みにした日。日曜と祝日は計算で出すので、入れない
-// 例：sheetNames['2027-01'] = ['Aさん']、submitted['2027-01'] = ['Aさん']、requests['Aさん']['2027-01-05'] = 'off'、shifts['Aさん']['2027-01-06'] = true
-const data = { staff: [], required: [], closedDays: new Set(), sheetNames: {}, submitted: {}, requests: {}, shifts: {} };
+// settings は、月ごとの設定。closedDays は、日曜と祝日のほかに全員休みにした日。日曜と祝日は計算で出すので、入れない
+// isDefault は、まだ何も保存していなくて、デフォルト設定を使っている月かどうか
+// 例：settings['2027-01'] = { staff: [{ name: 'Aさん', minDays: 15, canRepeatStreak: false }], limits: [{ min: 3, max: 4 }, …日曜から土曜], closedDays: ['2027-01-04'] }
+// 例：submitted['2027-01'] = ['Aさん']、requests['Aさん']['2027-01-05'] = 'off'、shifts['Aさん']['2027-01-06'] = true
+const data = { settings: {}, submitted: {}, requests: {}, shifts: {} };
 
 // 今の画面の状態。希望は来月の分を出すので、シフト表とは別の月を持たせている
 const view = {
   screen: 'shift',
-  months: { shift: getMonthFromToday(0), request: REQUEST_MONTHS[1], closed: getMonthFromToday(0) },
+  months: { shift: getMonthFromToday(0), request: REQUEST_MONTHS[1] },
   loadedMonthKeys: new Set(),
   person: NO_PERSON,
   isVertical: loadIsVertical(),
@@ -918,12 +971,9 @@ const view = {
   requestsBeforeChange: {},
   shiftsBeforeEditing: null,
   shiftsBeforeChange: null,
-  // 設定の画面で書きかえている途中の中身。保存するまで、シフト表には使わない
-  staffNamesBeforeDraft: [],
-  staffDraft: [],
-  requiredDraft: [],
-  closedDaysDraft: new Set(),
-  saveStatus: { request: '', shift: '', staff: '', rule: '' },
+  // 設定の画面で書きかえている途中の、シフト表で開いている月の設定。保存するまで、シフト表には使わない
+  settingDraft: { staff: [], limits: [], closedDays: [] },
+  saveStatus: { request: '', shift: '', setting: '' },
 };
 
 const $ = (id) => document.getElementById(id);
@@ -999,12 +1049,9 @@ function showError(message) {
 // その月と前の月を読み込む。編集中のシフトは、作りかけのほうを残す
 async function loadMonth(month) {
   const loaded = await callServer('loadMonth', toMonthKey(month));
-  data.staff = loaded.staff;
-  data.required = loaded.required;
-  data.closedDays = new Set(loaded.closedDays);
-  for (const { monthKey, people } of loaded.months) {
+  for (const { monthKey, setting, people } of loaded.months) {
     const isBeingEdited = view.isEditing && monthKey === toMonthKey(view.months.shift);
-    data.sheetNames[monthKey] = people.map(({ name }) => name);
+    data.settings[monthKey] = setting;
     data.submitted[monthKey] = people.filter(({ isSubmitted }) => isSubmitted).map(({ name }) => name);
     replaceMonth(data.requests, monthKey, people.map(({ name, requests }) => [name, requests]));
     if (!isBeingEdited) replaceMonth(data.shifts, monthKey, people.map(({ name, shifts }) => [name, shifts]));
@@ -1030,9 +1077,10 @@ async function saveRequests() {
     monthKey,
     name: view.person,
     requests: pickMonth(requests, monthKey),
-    closedDays: listClosedKeys(view.months.request),
+    allClosedDays: listClosedKeys(view.months.request),
   });
   data.submitted[monthKey] = [...new Set([...data.submitted[monthKey], view.person])];
+  data.settings[monthKey].isDefault = false;
   view.requestsBeforeChange = structuredClone(data.requests);
 }
 
@@ -1040,46 +1088,76 @@ async function saveShifts() {
   const monthKey = toMonthKey(view.months.shift);
   const shifts = Object.fromEntries(listPeople(view.months.shift)
     .map((name) => [name, Object.keys(pickMonth(data.shifts[name] ?? {}, monthKey))]));
-  await callServer('saveShifts', { monthKey, shifts, closedDays: listClosedKeys(view.months.shift) });
-  data.sheetNames[monthKey] = [...new Set([...(data.sheetNames[monthKey] ?? []), ...Object.keys(shifts)])];
+  await callServer('saveShifts', { monthKey, shifts, allClosedDays: listClosedKeys(view.months.shift) });
+  data.settings[monthKey].isDefault = false;
   view.isEditing = false;
 }
 
-// 全員休みの日は、変えたところだけを送る。全部を送ると、ほかの人が同時に足した日が消えてしまう
-async function saveRules() {
-  await callServer('saveRules', {
-    required: view.requiredDraft,
-    addedClosedDays: [...view.closedDaysDraft].filter((key) => !data.closedDays.has(key)),
-    removedClosedDays: [...data.closedDays].filter((key) => !view.closedDaysDraft.has(key)),
+// 開いている月の設定を保存する。previous は、ほかの人が先に変えていないかを調べるために送る、変える前の設定
+async function saveSetting() {
+  const monthKey = toMonthKey(view.months.shift);
+  const { limits, closedDays } = view.settingDraft;
+  const staff = listDraftStaff().map(({ isRemoved, ...person }) => person);
+  await callServer('saveSetting', {
+    monthKey,
+    staff,
+    limits,
+    closedDays,
+    previous: getSetting(view.months.shift),
+    allClosedDays: listClosedKeys(view.months.shift, view.settingDraft),
   });
-  data.required = [...view.requiredDraft];
-  data.closedDays = new Set(view.closedDaysDraft);
+
+  applyNewNames(monthKey, staff);
+  data.settings[monthKey] = { staff: staff.map(({ before, ...person }) => person), limits, closedDays, isDefault: false };
+  // 名前を変えるとデフォルト設定の名前も変わるので、ほかの月は、次に開いたときに読み直す
+  view.loadedMonthKeys = new Set([monthKey]);
+  resetSettingDraft();
 }
 
-async function saveStaff() {
-  const staff = listDraftStaff().map(({ before, name }) => ({ before, name }));
-  await callServer('saveStaff', { previousNames: view.staffNamesBeforeDraft, staff });
-  applyNewStaff(staff);
-  resetStaffDraft();
+// 画面に出ている設定を、デフォルト設定にする。開いている月の設定としては保存しない
+async function makeDefault() {
+  if (!checkDraftNames()) return;
+  const isSaved = await runTask('保存中…', 'デフォルト設定にできませんでした。', saveTemplate);
+  if (!isSaved) return;
+  render();
+  updateSettingDraft();
+  showDone('デフォルト設定にしました');
+}
+
+async function saveTemplate() {
+  const monthKey = toMonthKey(view.months.shift);
+  const { limits, closedDays } = view.settingDraft;
+  const staff = listDraftStaff().map(({ before, isRemoved, ...person }) => person);
+  await callServer('saveTemplate', { staff, limits });
+  view.loadedMonthKeys = new Set([monthKey]);
+  if (!data.settings[monthKey].isDefault) return;
+
+  // まだ何も保存していない月を開いているときは、その月の設定も、今決めたデフォルト設定に変わる
+  applyNewNames(monthKey, listDraftStaff());
+  Object.assign(data.settings[monthKey], { staff, limits });
+  view.settingDraft = { ...createSettingDraft(), closedDays };
+}
+
+function checkDraftNames() {
+  const problem = findNameProblem(listDraftStaff().map(({ name }) => name));
+  if (problem) showError(`保存できませんでした。\n${problem}`);
+  return !problem;
 }
 
 // 保存する前に、名前の間違いがないか調べ、削除する人がいれば本当に消してよいか聞く
-async function checkStaffDraft() {
-  const problem = findNameProblem(listDraftStaff().map(({ name }) => name));
-  if (problem) {
-    showError(`保存できませんでした。\n${problem}`);
-    return false;
-  }
-  const removedNames = listRemovedNames(view.staffNamesBeforeDraft, listDraftStaff());
+async function checkSettingDraft() {
+  if (!checkDraftNames()) return false;
+  const removedNames = listRemovedNames(listPeople(view.months.shift), listDraftStaff());
   if (removedNames.length === 0) return true;
+  const monthLabel = formatMonth(view.months.shift);
   return askConfirm(
-    `${removedNames.join('、')}を削除しますか？\n来月からのシフトと休みの希望も消えます。今月までのシフトは残ります。`,
+    `${monthLabel}から、${removedNames.join('、')}を削除しますか？\n${monthLabel}のシフトと休みの希望も消えます。ほかの月は変わりません。`,
     '削除して保存');
 }
 
 // 設定の画面で書きかえている途中のスタッフ。「削除」を押した人は除く
 function listDraftStaff() {
-  return view.staffDraft.filter(({ isRemoved }) => !isRemoved);
+  return view.settingDraft.staff.filter(({ isRemoved }) => !isRemoved);
 }
 
 function pickMonth(days, monthKey) {
@@ -1092,23 +1170,20 @@ function findNameProblem(names) {
   return duplicate ? `「${duplicate}」が2人います。違う名前にしてください。` : '';
 }
 
-// 名前が変わった人の希望とシフトを新しい名前に付けかえ、辞めた人の来月からの分を消す。作りかけのシフトも同じように直す
-function applyNewStaff(staff) {
-  const newNames = new Map(staff.map(({ before, name }) => [before, name]));
-  const removedNames = listRemovedNames(data.staff, staff);
+// 名前が変わった人の希望とシフトを、全部の月で新しい名前に付けかえ、削除した人のその月の分を消す。作りかけのシフトも同じように直す
+function applyNewNames(monthKey, staff) {
+  const newNames = new Map(staff.filter(({ before }) => before).map(({ before, name }) => [before, name]));
+  const removedNames = listRemovedNames(listPeople(view.months.shift), staff);
   const getNewName = (name) => newNames.get(name) ?? name;
   const keepDays = (name, days) => (removedNames.includes(name)
-    ? Object.fromEntries(Object.entries(days).filter(([dateKey]) => !isAfterThisMonth(dateKey.slice(0, 7))))
+    ? Object.fromEntries(Object.entries(days).filter(([dateKey]) => !dateKey.startsWith(monthKey)))
     : days);
   const updateAll = (group) => group && Object.fromEntries(Object.entries(group)
     .map(([name, days]) => [getNewName(name), keepDays(name, days)])
     .filter(([, days]) => Object.keys(days).length > 0));
 
-  data.staff = staff.map(({ name }) => name);
-  for (const [monthKey, names] of Object.entries(data.sheetNames)) data.sheetNames[monthKey] = names.map(getNewName);
-  for (const [monthKey, names] of Object.entries(data.submitted)) {
-    data.submitted[monthKey] = names.filter((name) => !removedNames.includes(name)).map(getNewName);
-  }
+  data.submitted[monthKey] = data.submitted[monthKey].filter((name) => !removedNames.includes(name));
+  for (const [key, names] of Object.entries(data.submitted)) data.submitted[key] = names.map(getNewName);
   for (const group of ['requests', 'shifts']) data[group] = updateAll(data[group]);
   for (const group of ['requestsBeforeChange', 'shiftsBeforeEditing', 'shiftsBeforeChange']) view[group] = updateAll(view[group]);
   view.person = getNewName(view.person);
@@ -1132,26 +1207,17 @@ function saveIsVertical() {
   } catch {}
 }
 
-// その月の表に出す人を並べる。辞めた人は、出勤が入っている今月までの表にだけ残す
+function getSetting(month) {
+  return data.settings[toMonthKey(month)];
+}
+
 function listPeople(month) {
-  const monthKey = toMonthKey(month);
-  const thisMonthKey = toMonthKey(getMonthFromToday(0));
-  const sheetNames = data.sheetNames[monthKey] ?? [];
-  if (monthKey > thisMonthKey || sheetNames.length === 0) return data.staff;
-
-  const currentStaff = data.staff.filter((name) => monthKey === thisMonthKey || sheetNames.includes(name));
-  const retiredStaff = sheetNames.filter((name) =>
-    !data.staff.includes(name) && listDaysOf(month).some(({ key }) => data.shifts[name]?.[key]));
-  return [...currentStaff, ...retiredStaff];
+  return getSetting(month).staff.map(({ name }) => name);
 }
 
-// 一度消して同じ名前で足し直した人は、辞めていない人として扱う
+// 一度消して同じ名前で足し直した人は、削除していない人として扱う
 function listRemovedNames(currentNames, staff) {
-  return currentNames.filter((current) => !staff.some(({ before, name }) => before === current || name === current));
-}
-
-function isAfterThisMonth(monthKey) {
-  return monthKey > toMonthKey(getMonthFromToday(0));
+  return currentNames.filter((current) => !staff.some(({ before, name }) => (before ?? name) === current));
 }
 
 function toMonthKey({ year, month }) {
@@ -1172,17 +1238,18 @@ function formatMonth({ year, month }) {
   return `${year}年${month}月`;
 }
 
-function listDaysOf({ year, month }) {
-  return listDays(year, month).map((day) => ({ ...day, isClosed: isClosedDay(day, data.closedDays) }));
+// その月の日付に、全員休みかどうかと、出勤人数の下限 min・上限 max を付けて並べる。設定を書きかえている途中なら、その中身を渡す
+function listDaysOf(month, { limits, closedDays } = getSetting(month)) {
+  const closedKeys = new Set(closedDays);
+  return listDays(month.year, month.month).map((day) => {
+    const isClosed = isClosedDay(day, closedKeys);
+    return { ...day, isClosed, ...(isClosed ? { min: 0, max: 0 } : limits[day.weekday]) };
+  });
 }
 
 // スプレッドシートの列を灰色にするために送る。祝日の計算を「コード.gs」にも書かなくて済むように、日曜と祝日も入れる
-function listClosedKeys(month) {
-  return listDaysOf(month).filter(({ isClosed }) => isClosed).map(({ key }) => key);
-}
-
-function getRequired({ weekday, isClosed }) {
-  return isClosed ? 0 : data.required[weekday];
+function listClosedKeys(month, setting) {
+  return listDaysOf(month, setting).filter(({ isClosed }) => isClosed).map(({ key }) => key);
 }
 
 // HTML の部品を作る
@@ -1213,12 +1280,13 @@ function clearShifts(names) {
   }
 }
 
-// 希望を出す画面を描く
+// 希望を出す画面を描く。スタッフは月によって違うので、選んでいた人がその月にいなければ選び直してもらう
 function renderRequestScreen() {
-  if (!data.staff.includes(view.person)) view.person = NO_PERSON;
+  const names = listPeople(view.months.request);
+  if (!names.includes(view.person)) view.person = NO_PERSON;
   $('person-select').replaceChildren(
     createElement('option', { value: NO_PERSON, textContent: '選んでください', disabled: true }),
-    ...data.staff.map((name) => createElement('option', { value: name, textContent: name })));
+    ...names.map((name) => createElement('option', { value: name, textContent: name })));
   $('person-select').value = view.person;
   $('request-month').replaceChildren(...REQUEST_MONTHS.map((month, index) =>
     createElement('option', { value: index, textContent: formatMonth(month) })));
@@ -1289,14 +1357,14 @@ function listUnsubmittedNames() {
   const monthKey = toMonthKey(view.months.shift);
   const isPast = monthKey < toMonthKey(getMonthFromToday(0));
   if (!view.isEditing || isPast) return [];
-  return data.staff.filter((name) => !data.submitted[monthKey]?.includes(name));
+  return listPeople(view.months.shift).filter((name) => !data.submitted[monthKey].includes(name));
 }
 
 // 表を描く。横向きの表のマスを作り、縦向きのときは行と列を入れ替えて並べる
 function renderShiftTable(days) {
   const rows = [
     createHeadCells(days),
-    ...listPeople(view.months.shift).map((name) => createStaffCells(name, days)),
+    ...getSetting(view.months.shift).staff.map((person) => createStaffCells(person, days)),
     ...(view.isEditing ? [createCountCells(days)] : []),
   ];
   const [headCells, ...bodyRows] = view.isVertical ? swapRowsAndColumns(rows) : rows;
@@ -1331,12 +1399,11 @@ function createHeadCells(days) {
 }
 
 // 1人分のマスを作る。休みの希望は全員に見えると気まずいので、編集中だけ出す
-function createStaffCells(name, days) {
+function createStaffCells({ name, minDays, canRepeatStreak }, days) {
   const worked = data.shifts[name] ?? {};
   const requests = (view.isEditing && data.requests[name]) || {};
   const streakTypes = {};
-  const { year, month } = view.months.shift;
-  for (const { keys, type } of findLongStreaks(worked, year, month)) {
+  for (const { keys, type } of findLongStreaks(worked, view.months.shift, canRepeatStreak)) {
     for (const key of keys) streakTypes[key] = type;
   }
 
@@ -1365,14 +1432,25 @@ function createStaffCells(name, days) {
     return createElement('td', {}, mark);
   });
 
-  return [
-    createStaffNameCell(name),
-    ...cells,
-    createElement('td', { className: 'total', textContent: days.filter(({ key }) => worked[key]).length }),
-    ...(view.isEditing
-      ? [createElement('td', { className: 'total', textContent: days.filter(({ key, isClosed }) => !isClosed && requests[key] === 'paid').length })]
-      : []),
-  ];
+  const workedDays = createElement('td', { className: 'total' }, String(countWorkedDays(name, days)));
+  if (!view.isEditing) return [createStaffNameCell(name), ...cells, workedDays];
+
+  if (minDays > 0) workedDays.append(createElement('small', { className: 'sub-number', textContent: `最低${minDays}` }));
+  if (hasAnyShift(days) && isLackingDays({ name, minDays }, days)) workedDays.classList.add('bad');
+  return [createStaffNameCell(name), ...cells, workedDays, createElement('td', { className: 'total' }, String(countPaidDays(name, days)))];
+}
+
+function countWorkedDays(name, days) {
+  return days.filter(({ key }) => data.shifts[name]?.[key]).length;
+}
+
+function countPaidDays(name, days) {
+  return days.filter(({ key, isClosed }) => !isClosed && data.requests[name]?.[key] === 'paid').length;
+}
+
+// ルール⑥ 最低出勤日数に足りないか調べる。有給も1日に数える
+function isLackingDays({ name, minDays }, days) {
+  return countWorkedDays(name, days) + countPaidDays(name, days) < minDays;
 }
 
 function createStaffNameCell(name) {
@@ -1398,12 +1476,13 @@ function createCountCells(days) {
     const count = countWorkers(day.key);
     if (day.isClosed && count === 0) return createElement('td', { className: 'is-closed' });
 
-    const required = getRequired(day);
-    const state = day.isClosed || (isStarted && count < required) ? 'short' : count > required ? 'over' : '';
-    return createElement('td', { className: `count ${state}`, textContent: `${count}/${required}` });
+    const { min, max } = day;
+    const isBad = count > max || (isStarted && count < min);
+    return createElement('td', { className: `count ${isBad ? 'bad' : ''}` }, String(count),
+      createElement('small', { className: 'sub-number', textContent: min === max ? min : `${min}〜${max}` }));
   });
   return [
-    createElement('th', { className: 'name', textContent: '人数/必要' }),
+    createElement('th', { className: 'name' }, '人数', createElement('small', { className: 'sub-number', textContent: '下限〜上限' })),
     ...cells,
     createElement('td', { className: 'total' }),
     createElement('td', { className: 'total' }),
@@ -1412,20 +1491,23 @@ function createCountCells(days) {
 
 // 条件に合っていないところの数だけを短く出す。どのマスかは表の色でわかる
 function renderCheck(days) {
-  const { year, month } = view.months.shift;
-  const shortDays = days.filter((day) => countWorkers(day.key) < getRequired(day)).length;
+  const { staff } = getSetting(view.months.shift);
+  const shortDays = days.filter(({ key, min }) => countWorkers(key) < min).length;
+  const crowdedDays = days.filter(({ key, isClosed, max }) => !isClosed && countWorkers(key) > max).length;
   const workedClosedDays = days.filter(({ key, isClosed }) => isClosed && countWorkers(key) > 0).length;
-  const people = listPeople(view.months.shift);
-  const countPeopleWithStreak = (streakType) => people.filter((name) =>
-    findLongStreaks(data.shifts[name] ?? {}, year, month).some(({ type }) => type === streakType)).length;
+  const countPeopleWithStreak = (streakType) => staff.filter(({ name, canRepeatStreak }) =>
+    findLongStreaks(data.shifts[name] ?? {}, view.months.shift, canRepeatStreak).some(({ type }) => type === streakType)).length;
   const peopleWithTooLong = countPeopleWithStreak('tooLong');
   const peopleWithTooMany = countPeopleWithStreak('tooMany');
-  const ignoredRequests = people.flatMap((name) =>
+  const lackingPeople = staff.filter((person) => isLackingDays(person, days)).length;
+  const ignoredRequests = staff.flatMap(({ name }) =>
     days.filter(({ key, isClosed }) => !isClosed && data.shifts[name]?.[key] && data.requests[name]?.[key])).length;
 
   const issues = [
     workedClosedDays && `全員休みの日に出勤 ${workedClosedDays}日`,
     shortDays && `人数不足 ${shortDays}日`,
+    crowdedDays && `人数が上限より多い ${crowdedDays}日`,
+    lackingPeople && `最低出勤日数に足りない人 ${lackingPeople}人`,
     peopleWithTooLong && `${MAX_STREAK + 1}連勤以上 ${peopleWithTooLong}人`,
     peopleWithTooMany && `${LONG_STREAK}連勤が${MAX_LONG_STREAKS_PER_MONTH + 1}回以上 ${peopleWithTooMany}人`,
     ignoredRequests && `休み希望に出勤 ${ignoredRequests}件`,
@@ -1516,64 +1598,122 @@ function openImage() {
   $('image-dialog').showModal();
 }
 
-// シフトの設定（ルールとスタッフ）の画面を描く
+// シフト表で開いている月の、設定（ルールとスタッフ）の画面を描く
 function renderSettingScreen() {
+  $('setting-title').textContent = `${view.months.shift.month}月の設定`;
+  $('setting-note').textContent = `ここで変えた内容は、${formatMonth(view.months.shift)}だけに使います。`;
   renderClosedCalendar();
-  renderRequiredFields();
+  renderLimitFields();
   renderStaffList();
+  renderLimitConflict();
+}
+
+// 設定の入力欄を変えるたびに呼ぶ
+function updateSettingDraft() {
+  const toText = ({ staff, limits, closedDays }) => JSON.stringify([staff, limits, [...closedDays].sort()]);
+  view.saveStatus.setting = toText(view.settingDraft) === toText(createSettingDraft()) ? '' : UNSAVED;
+  renderSaveState();
+  renderLimitConflict();
+}
+
+function createSettingDraft() {
+  const { staff, limits, closedDays } = structuredClone(getSetting(view.months.shift));
+  return { staff: staff.map((person) => ({ before: person.name, isRemoved: false, ...person })), limits, closedDays };
+}
+
+function resetSettingDraft() {
+  view.settingDraft = createSettingDraft();
+}
+
+// 最低出勤日数の合計が出勤人数の上限の合計より多いと、両方は守れない。どちらを優先するかを、作る前に知らせる
+function renderLimitConflict() {
+  const days = listDaysOf(view.months.shift, view.settingDraft);
+  const totalMinDays = listDraftStaff().reduce((sum, { minDays }) => sum + minDays, 0);
+  const totalMax = days.reduce((sum, { max }) => sum + max, 0);
+  $('limit-conflict').textContent = totalMinDays > totalMax
+    ? `最低出勤日数の合計（${totalMinDays}日）が、③の上限の合計（1か月で${totalMax}人分）より多くなっています。最低出勤日数を優先するので、上限より人数が多い日ができます。`
+    : '';
 }
 
 // 全員休みの日を選ぶカレンダー。日曜と祝日はいつも休みなので、押せないようにする
 function renderClosedCalendar() {
-  $('closed-month').textContent = formatMonth(view.months.closed);
-  renderCalendar($('closed-calendar'), listDaysOf(view.months.closed), (day) =>
+  renderCalendar($('closed-calendar'), listDaysOf(view.months.shift), (day) =>
     (isAlwaysClosed(day) ? createClosedButton(day) : createClosedDayToggle(day)));
 }
 
 function createClosedDayToggle({ day, key, weekday }) {
-  const isChosen = view.closedDaysDraft.has(key);
+  const { closedDays } = view.settingDraft;
+  const isChosen = closedDays.includes(key);
   const button = createElement('button', { className: isChosen ? 'is-chosen' : getWeekdayClass(weekday), ariaPressed: isChosen },
     String(day), createElement('small', { textContent: isChosen ? '休み' : '' }));
   button.onclick = () => {
-    if (isChosen) view.closedDaysDraft.delete(key);
-    else view.closedDaysDraft.add(key);
-    markUnsaved('rule');
+    view.settingDraft.closedDays = isChosen ? closedDays.filter((other) => other !== key) : [...closedDays, key];
+    updateSettingDraft();
     renderClosedCalendar();
   };
   return button;
 }
 
 // 日曜はいつも全員休みなので、人数の欄を出さない
-function renderRequiredFields() {
-  $('required-fields').replaceChildren(...[1, 2, 3, 4, 5, 6].map((weekday) => {
-    const label = WEEKDAYS[weekday];
-    const input = createElement('input', { type: 'number', min: 0, value: view.requiredDraft[weekday] });
-    input.oninput = () => {
-      view.requiredDraft[weekday] = Math.max(0, Math.round(Number(input.value) || 0));
-      markUnsaved('rule');
-    };
-    input.onchange = () => { input.value = view.requiredDraft[weekday]; };
-    return createElement('label', {}, label, input);
-  }));
+function renderLimitFields() {
+  const weekdays = [1, 2, 3, 4, 5, 6];
+  const createRow = (type, label) => [
+    createElement('span', { textContent: label }),
+    ...weekdays.map((weekday) => createLimitInput(weekday, type, `${WEEKDAYS[weekday]}曜の${label}`)),
+  ];
+  $('limit-fields').replaceChildren(
+    ...['', ...weekdays.map((weekday) => WEEKDAYS[weekday])].map((label) => createElement('span', { textContent: label })),
+    ...createRow('min', '下限'), ...createRow('max', '上限'));
+}
+
+// 下限が上限より大きくならないように、片方を変えたら、もう片方も合わせる
+function createLimitInput(weekday, type, ariaLabel) {
+  const limit = view.settingDraft.limits[weekday];
+  return createNumberInput(limit[type], ariaLabel, (count) => {
+    limit[type] = count;
+    updateSettingDraft();
+  }, () => {
+    if (limit.min <= limit.max) return;
+    limit[type === 'min' ? 'max' : 'min'] = limit[type];
+    updateSettingDraft();
+    renderLimitFields();
+  });
+}
+
+// 0以上の整数だけを入れられる欄。空のときは0にする
+function createNumberInput(value, ariaLabel, onInput, onChange = () => {}) {
+  const input = createElement('input', { type: 'number', inputMode: 'numeric', min: 0, value, ariaLabel });
+  const readCount = () => Math.max(0, Math.round(Number(input.value) || 0));
+  input.oninput = () => onInput(readCount());
+  input.onchange = () => {
+    input.value = readCount();
+    onChange();
+  };
+  return input;
 }
 
 function renderStaffList() {
-  $('staff-list').replaceChildren(...view.staffDraft.map(createStaffSettingRow));
-}
-
-function resetStaffDraft() {
-  view.staffNamesBeforeDraft = [...data.staff];
-  view.staffDraft = data.staff.map((name) => ({ before: name, name }));
+  $('staff-list').replaceChildren(...view.settingDraft.staff.map(createStaffSettingRow));
 }
 
 function createStaffSettingRow(person) {
   const input = createElement('input', { type: 'text', value: person.name, ariaLabel: 'スタッフの名前' });
   input.oninput = () => {
     person.name = input.value.trim() || person.name;
-    updateStaffStatus();
+    updateSettingDraft();
   };
   input.onchange = () => { input.value = person.name; };
   if (person.isRemoved) return createRemovedStaffRow(person, input);
+
+  const minDaysInput = createNumberInput(person.minDays, `${person.name}の最低出勤日数`, (count) => {
+    person.minDays = count;
+    updateSettingDraft();
+  });
+  const repeatInput = createElement('input', { type: 'checkbox', checked: person.canRepeatStreak });
+  repeatInput.onchange = () => {
+    person.canRepeatStreak = repeatInput.checked;
+    updateSettingDraft();
+  };
 
   const removeButton = createElement('button', {
     className: 'button',
@@ -1582,7 +1722,10 @@ function createStaffSettingRow(person) {
     disabled: listDraftStaff().length === 1,
   });
   removeButton.onclick = () => removeStaff(person);
-  return createElement('div', { className: 'staff-row' }, input, removeButton);
+  return createElement('div', { className: 'staff-row' },
+    createElement('div', { className: 'staff-name-line' }, input, removeButton),
+    createElement('label', {}, '最低', minDaysInput, '日は出勤'),
+    createElement('label', {}, repeatInput, '3連勤は何回でもOK'));
 }
 
 // 「削除」を押しただけで終わったと思われないように、保存するまでは消さずに線を引いて残す
@@ -1595,29 +1738,24 @@ function createRemovedStaffRow(person, input) {
   });
   restoreButton.onclick = () => {
     person.isRemoved = false;
-    updateStaffStatus();
+    updateSettingDraft();
     render();
   };
-  return createElement('div', { className: 'staff-row is-removed' }, input, restoreButton,
+  return createElement('div', { className: 'staff-row is-removed' },
+    createElement('div', { className: 'staff-name-line' }, input, restoreButton),
     createElement('p', { textContent: 'まだ削除されていません。「保存」を押すと削除されます。' }));
 }
 
-function updateStaffStatus() {
-  const isChanged = view.staffDraft.some(({ before, name, isRemoved }) => isRemoved || name !== before);
-  view.saveStatus.staff = isChanged ? UNSAVED : '';
-  renderSaveState();
-}
-
 function addStaff() {
-  view.staffDraft.push({ before: null, name: createNewStaffName() });
-  updateStaffStatus();
+  view.settingDraft.staff.push({ before: null, isRemoved: false, name: createNewStaffName(), minDays: 0, canRepeatStreak: false });
+  updateSettingDraft();
   render();
   $('staff-list').lastElementChild.querySelector('input').select();
 }
 
 // 続けて足しても名前が重ならないように、2人目からは番号を付ける
 function createNewStaffName() {
-  const names = view.staffDraft.map(({ name }) => name);
+  const names = view.settingDraft.staff.map(({ name }) => name);
   let number = 1;
   const getName = () => `新しいスタッフ${number === 1 ? '' : number}`;
   while (names.includes(getName())) number++;
@@ -1627,8 +1765,8 @@ function createNewStaffName() {
 // まだ保存していない人は、残しておく記録がないので、すぐに一覧から消す
 function removeStaff(person) {
   if (person.before) person.isRemoved = true;
-  else view.staffDraft = view.staffDraft.filter((other) => other !== person);
-  updateStaffStatus();
+  else view.settingDraft.staff = view.settingDraft.staff.filter((other) => other !== person);
+  updateSettingDraft();
   render();
 }
 
@@ -1667,26 +1805,16 @@ async function confirmDiscardShifts() {
   return true;
 }
 
-// 辞めた人には新しく出勤を割り当てず、入っている出勤は、全員休みの日のほかはそのまま残す
 function applyAutoPlan() {
-  const people = listPeople(view.months.shift);
-  const staffIds = people.filter((name) => data.staff.includes(name));
-  const retiredStaff = people.filter((name) => !data.staff.includes(name));
-  const days = listDaysOf(view.months.shift);
-  const { worked } = createBestPlan({
-    staffIds,
+  const plan = createBestPlan({
+    days: listDaysOf(view.months.shift),
+    staff: getSetting(view.months.shift).staff,
     requests: data.requests,
     shifts: data.shifts,
-    required: data.required,
-    closedDays: data.closedDays,
-    retiredCounts: Object.fromEntries(days.map(({ key }) => [key, retiredStaff.filter((name) => data.shifts[name]?.[key]).length])),
     ...view.months.shift,
   });
-  clearShifts(staffIds);
-  for (const { key } of days.filter(({ isClosed }) => isClosed)) {
-    for (const name of retiredStaff) setDay(data.shifts, name, key, null);
-  }
-  for (const [name, days] of Object.entries(worked)) data.shifts[name] = { ...data.shifts[name], ...days };
+  clearShifts(Object.keys(plan));
+  for (const [name, days] of Object.entries(plan)) data.shifts[name] = { ...data.shifts[name], ...days };
 }
 
 // 編集中なら、移った先の月もそのまま編集できるようにする
@@ -1725,7 +1853,6 @@ async function confirmDiscardRequests() {
 
 function render() {
   $('open-request').hidden = view.screen !== 'shift';
-  $('open-setting').hidden = view.screen !== 'shift';
   $('editing-bar').hidden = view.screen !== 'shift' || !view.isEditing;
   $('back-to-shift').hidden = view.screen === 'shift';
   for (const screen of SCREENS) $(`screen-${screen}`).hidden = screen !== view.screen;
@@ -1738,15 +1865,14 @@ function render() {
 }
 
 // 保存を忘れたまま設定の画面を出ようとしたら、変更を捨ててよいか聞く
-async function confirmDiscardSettings() {
-  const { rule, staff } = view.saveStatus;
-  if ([rule, staff].includes(UNSAVED) && !await askDiscard()) return false;
-  Object.assign(view.saveStatus, { rule: '', staff: '' });
+async function confirmDiscardSetting() {
+  if (view.saveStatus.setting === UNSAVED && !await askDiscard()) return false;
+  view.saveStatus.setting = '';
   return true;
 }
 
 async function openScreen(screen) {
-  if (!await confirmDiscardRequests() || !await confirmDiscardSettings() || !await prepareScreen(screen)) return;
+  if (!await confirmDiscardRequests() || !await confirmDiscardSetting() || !await prepareScreen(screen)) return;
   view.screen = screen;
   document.querySelector('main').hidden = false;
   render();
@@ -1757,13 +1883,7 @@ async function openScreen(screen) {
 async function prepareScreen(screen) {
   if (screen === 'request') return loadMonthWithMessage(view.months.request);
   if (!view.loadedMonthKeys.has(toMonthKey(view.months.shift)) && !await loadMonthWithMessage(view.months.shift)) return false;
-  if (screen === 'setting') {
-    resetStaffDraft();
-    // 日曜はいつも全員休みなので、0人にしておく
-    view.requiredDraft = [0, ...data.required.slice(1)];
-    view.closedDaysDraft = new Set(data.closedDays);
-    view.months.closed = view.months.shift;
-  }
+  if (screen === 'setting') resetSettingDraft();
   return true;
 }
 
@@ -1810,7 +1930,7 @@ function markUnsaved(target) {
 }
 
 async function saveChanges(target) {
-  if (target === 'staff' && !await checkStaffDraft()) return;
+  if (target === 'setting' && !await checkSettingDraft()) return;
   const verb = target === 'request' && !isRequestSubmitted() ? '提出' : '保存';
   const isSaved = await runTask(`${verb}中…`, `${verb}できませんでした。`, SAVE_TASKS[target]);
   if (!isSaved) return;
@@ -1822,12 +1942,6 @@ async function saveChanges(target) {
 // ボタンを押したときの動きを決める
 for (const button of document.querySelectorAll('[data-month-offset]')) {
   button.onclick = () => moveShiftMonth(Number(button.dataset.monthOffset));
-}
-for (const button of document.querySelectorAll('[data-closed-month-offset]')) {
-  button.onclick = () => {
-    view.months.closed = addMonths(view.months.closed, Number(button.dataset.closedMonthOffset));
-    renderClosedCalendar();
-  };
 }
 $('open-request').onclick = () => openScreen('request');
 $('open-setting').onclick = () => openScreen('setting');
@@ -1853,6 +1967,7 @@ $('undo').onclick = () => {
 $('request-month').onchange = ({ target }) => moveRequestMonth(REQUEST_MONTHS[target.value]);
 $('person-select').onchange = ({ target }) => choosePerson(target.value);
 $('add-staff').onclick = addStaff;
+$('save-template').onclick = makeDefault;
 $('error').onclick = () => { $('error').hidden = true; };
 for (const button of document.querySelectorAll('[data-save]')) {
   button.onclick = () => saveChanges(button.dataset.save);
