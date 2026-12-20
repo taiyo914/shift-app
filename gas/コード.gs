@@ -201,13 +201,13 @@ function readPeople_(monthKey) {
   const people = new Map();
   for (const { row, name, cells } of readRows_(sheet, days.length)) {
     if (people.has(name)) continue;
-    const person = { name, requests: {}, shifts: {}, isSubmitted: submittedRows.has(row) };
+    const person = { name, requests: {}, shifts: {} };
     days.forEach(({ dateKey }, index) => {
       const { isWorking, request } = parseMark_(cells[index]);
       if (isWorking) person.shifts[dateKey] = true;
       if (request) person.requests[dateKey] = request;
     });
-    person.isSubmitted ||= Object.keys(person.requests).length > 0;
+    person.isSubmitted = submittedRows.has(row) || Object.keys(person.requests).length > 0;
     people.set(name, person);
   }
   return [...people.values()];

@@ -876,7 +876,7 @@ const NO_PERSON = '';
 
 // スプレッドシートから読んだデータ。スタッフは名前で見分ける
 // submitted は、その月の希望を一度でも提出した人。休みたい日がなくても、提出すれば入る
-// 例：sheetNames['2027-01'] = ['ちゃこ']、submitted['2027-01'] = ['ちゃこ']、requests['ちゃこ']['2027-01-05'] = 'off'、shifts['ちゃこ']['2027-01-06'] = true
+// 例：sheetNames['2027-01'] = ['Aさん']、submitted['2027-01'] = ['Aさん']、requests['Aさん']['2027-01-05'] = 'off'、shifts['Aさん']['2027-01-06'] = true
 const data = { staff: [], required: [], sheetNames: {}, submitted: {}, requests: {}, shifts: {} };
 
 // 今の画面の状態。希望は来月の分を出すので、シフト表とは別の月を持たせている
