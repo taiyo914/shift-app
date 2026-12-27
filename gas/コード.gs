@@ -14,15 +14,18 @@ const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 const FIRST_STAFF = ['Aさん', 'Bさん', 'Cさん', 'Dさん', 'Eさん', 'Fさん', 'Gさん'];
 const FIRST_COUNTS = [0, 3, 3, 4, 3, 3, 3];
 
-// 休みの希望を、マスに書くときの文字
-const REQUEST_MARKS = { off: '希', paid: '有' };
+// 希望を、マスに書くときの文字。work は、必ず出勤する日
+const REQUEST_MARKS = { off: '希', paid: '有', work: '出' };
+
+// スタッフごとの3連勤のルールを、マスに書くときの文字。normal は月に1回まで、repeat は何回でもOK、none は3連勤しない
+const STREAK_MARKS = { normal: '', repeat: '何回でもOK', none: 'しない' };
 
 // 希望を提出した人の「提出」のマスに書く文字
 const SUBMIT_MARK = '済';
 
 // シートの見出し。「設定」シートと月のシートで、同じ見出しを使う
 const SUBMIT_HEADER = '提出';
-const STAFF_HEADERS = ['最低出勤日数', '3連勤は何回でもOK'];
+const STAFF_HEADERS = ['最低出勤日数', '3連勤のルール'];
 const LIMIT_HEADERS = ['曜日', '下限', '上限'];
 const CLOSED_HEADER = '全員休みの日';
 
@@ -41,15 +44,16 @@ function doGet() {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
-// その月と前の月の、設定と表を返す。前の月は、月をまたぐ連勤を数えるために使う
+// その月の、設定と表を返す
 function loadMonth(monthKey) {
   checkMonthKey_(monthKey);
-  return { months: [getPreviousMonthKey_(monthKey), monthKey].map((key) => ({ monthKey: key, ...readMonth_(key) })) };
+  return readMonth_(monthKey);
 }
 
-// 1人分の、その月の休みの希望だけを書きかえて、提出済みにする。allClosedDays は、その月の全員休みの日（日曜と祝日も入る）
+// 1人分の、その月の希望だけを書きかえて、提出済みにする。allClosedDays は、その月の全員休みの日（日曜と祝日も入る）
 function saveRequests({ monthKey, name, requests, allClosedDays }) {
   checkMonthKey_(monthKey);
+  checkDates_(monthKey, Object.keys(requests));
   withLock_(() => {
     checkKnownNames_(monthKey, [name]);
     const sheet = openMonthSheet_(monthKey);
@@ -60,9 +64,10 @@ function saveRequests({ monthKey, name, requests, allClosedDays }) {
   });
 }
 
-// その月の出勤（○）だけを書きかえる。休みの希望は、書く直前のシートの中身をそのまま残す
+// その月の出勤（○）だけを書きかえる。希望は、書く直前のシートの中身をそのまま残す
 function saveShifts({ monthKey, shifts, allClosedDays }) {
   checkMonthKey_(monthKey);
+  checkDates_(monthKey, Object.values(shifts).flat());
   withLock_(() => {
     checkKnownNames_(monthKey, Object.keys(shifts));
     const sheet = openMonthSheet_(monthKey);
@@ -78,7 +83,7 @@ function saveSetting({ monthKey, staff, limits, closedDays, previous, allClosedD
   checkMonthKey_(monthKey);
   const newStaff = staff.map(({ before, ...person }) => ({ ...person, name: person.name.trim() }));
   checkSetting_(newStaff, limits);
-  if (!closedDays.every((dateKey) => toDateKey_(dateKey) === dateKey && dateKey.startsWith(monthKey))) throw new Error('日付の形が正しくありません。');
+  checkDates_(monthKey, closedDays);
 
   withLock_(() => {
     const { setting } = readMonth_(monthKey);
@@ -115,6 +120,20 @@ function checkMonthKey_(monthKey) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(monthKey)) throw new Error('月の形が正しくありません。');
 }
 
+function checkDates_(monthKey, dateKeys) {
+  const monthDateKeys = listDateKeys_(monthKey);
+  if (!dateKeys.every((dateKey) => monthDateKeys.includes(dateKey))) throw new Error(`その月の表にない日付が入っています。${RELOAD_MESSAGE}`);
+}
+
+// 日付の列がずれたまま読み書きすると、違う日の希望やシフトになってしまうので、見出しが合わないシートは使わない
+function checkMonthHeaders_(monthKey, headers) {
+  const [firstDay] = listDays_(monthKey);
+  const isSame = (column, header) => (headers[column - 1] ?? '').trim() === header;
+  if (isSame(firstDay.column, firstDay.header) && isSame(getMonthColumns_(monthKey).submit, SUBMIT_HEADER)) return;
+  const sheetName = toSheetName_(monthKey);
+  throw new Error(`「${sheetName}」のシートは、日付の並び方がアプリと合いません。週で区切る前に作ったシートなら、シートの名前を「${sheetName}（前の形）」に変えると、新しいシートを作れるようになります。`);
+}
+
 function checkKnownNames_(monthKey, names) {
   const knownNames = readMonth_(monthKey).setting.staff.map(({ name }) => name);
   const unknownName = names.find((name) => !knownNames.includes(name));
@@ -125,6 +144,7 @@ function checkSetting_(staff, limits) {
   checkNames_(staff.map(({ name }) => name));
   const isCount = (count) => Number.isInteger(count) && count >= 0;
   if (!staff.every(({ minDays }) => isCount(minDays))) throw new Error('最低出勤日数は、0以上の数字で入れてください。');
+  if (!staff.every(({ streakRule }) => streakRule in STREAK_MARKS)) throw new Error(`3連勤のルールを読み取れません。${RELOAD_MESSAGE}`);
   const isValid = limits.length === WEEKDAYS.length && limits.every(({ min, max }) => isCount(min) && isCount(max) && min <= max);
   if (!isValid) throw new Error('出勤人数の下限と上限は、0以上の数字で、下限が上限より大きくならないように入れてください。');
 }
@@ -141,7 +161,7 @@ function checkNames_(names) {
 // 2つの設定が同じかどうかを、並び順の違いを気にせずに比べるための文字にする
 function toComparableText_({ staff, limits, closedDays }) {
   return JSON.stringify([
-    staff.map(({ name, minDays, canRepeatStreak }) => [name, minDays, canRepeatStreak].join('\n')).sort(),
+    staff.map(({ name, minDays, streakRule }) => [name, minDays, streakRule].join('\n')).sort(),
     limits.map(({ min, max }) => [min, max]),
     [...closedDays].sort(),
   ]);
@@ -175,7 +195,7 @@ function getTemplateSheet_() {
 
   const sheet = book.insertSheet(TEMPLATE_SHEET, 0);
   writeTemplate_(sheet, {
-    staff: FIRST_STAFF.map((name) => ({ name, minDays: 0, canRepeatStreak: false })),
+    staff: FIRST_STAFF.map((name) => ({ name, minDays: 0, streakRule: 'normal' })),
     limits: FIRST_COUNTS.map((count) => ({ min: count, max: count })),
   });
   sheet.setFrozenRows(1);
@@ -207,18 +227,20 @@ function getMonthColumns_(monthKey) {
   return { submit: lastDay + 1, staffSetting: lastDay + 2, limits: lastDay + 5, closedDays: lastDay + 9 };
 }
 
-// その月の設定と、1人ずつの休みの希望・出勤・提出したかどうかを返す。まだシートがない月は、デフォルト設定を返す
+// その月の設定と、1人ずつの希望・出勤・提出したかどうかを返す。まだシートがない月は、デフォルト設定を返す
 // 希望が手で書いてある人は、「済」がなくても提出済みとして扱う
 function readMonth_(monthKey) {
   const sheet = getMonthSheet_(monthKey);
   if (!sheet) return { setting: { ...readTemplate_(), closedDays: [], isDefault: true }, people: [] };
 
   const columns = getMonthColumns_(monthKey);
-  const rows = readTexts_(sheet).slice(1);
+  const days = listDays_(monthKey);
+  const [headers, ...rows] = readTexts_(sheet);
+  checkMonthHeaders_(monthKey, headers);
   const people = pickStaffRows_(rows).map(({ name, cells }) => {
     const person = { name, requests: {}, shifts: {} };
-    listDays_(monthKey).forEach(({ day, dateKey }) => {
-      const { isWorking, request } = parseMark_(cells[day] ?? '');
+    days.forEach(({ column, dateKey }) => {
+      const { isWorking, request } = parseMark_(cells[column - 1] ?? '');
       if (isWorking) person.shifts[dateKey] = true;
       if (request) person.requests[dateKey] = request;
     });
@@ -226,7 +248,8 @@ function readMonth_(monthKey) {
     return { ...person, isSubmitted: isMarked || Object.keys(person.requests).length > 0 };
   });
 
-  const closedDays = rows.map((cells) => toDateKey_(cells[columns.closedDays - 1] ?? '')).filter((dateKey) => dateKey.startsWith(monthKey));
+  const monthDateKeys = listDateKeys_(monthKey);
+  const closedDays = rows.map((cells) => toDateKey_(cells[columns.closedDays - 1] ?? '')).filter((dateKey) => monthDateKeys.includes(dateKey));
   return {
     setting: { ...readSetting_(rows, columns), closedDays: [...new Set(closedDays)].sort(), isDefault: false },
     people,
@@ -248,7 +271,7 @@ function createMonthSheet_(monthKey, setting) {
   addColumnsIfNeeded_(sheet, closedDays);
   sheet.getRange(1, 1, sheet.getMaxRows(), submit).setNumberFormat('@');
   sheet.getRange(1, 1, 1, submit)
-    .setValues([['名前', ...days.map(({ day, weekday }) => `${day} ${WEEKDAYS[weekday]}`), SUBMIT_HEADER]])
+    .setValues([['名前', ...days.map(({ header }) => header), SUBMIT_HEADER]])
     .setFontColors([['#1f2933', ...days.map(({ weekday }) => ({ 0: '#b3261e', 6: '#1d5fa8' })[weekday] ?? '#1f2933'), '#1f2933']])
     .setFontWeight('bold');
   addMissingRows_(sheet, setting.staff.map(({ name }) => name));
@@ -256,12 +279,15 @@ function createMonthSheet_(monthKey, setting) {
 
   sheet.getRange(2, 2, sheet.getMaxRows() - 1, submit - 1).setHorizontalAlignment('center');
   sheet.setColumnWidths(2, submit - 1, 40);
+  // 「11/29 日」のように見出しが長い、前後の月の日だけ広げる
+  for (const { column } of days.filter(({ header }) => header.includes('/'))) sheet.setColumnWidth(column, 60);
   const markRange = sheet.getRange(2, 2, sheet.getMaxRows() - 1, days.length);
   sheet.setFrozenRows(1);
   sheet.setFrozenColumns(1);
   sheet.setConditionalFormatRules([
     ['希', '#e8e3f6'],
     ['有', '#d9f0e4'],
+    ['出', '#ffdfba'],
   ].map(([text, color]) =>
     SpreadsheetApp.newConditionalFormatRule().whenTextContains(text).setBackground(color).setRanges([markRange]).build()));
   return sheet;
@@ -279,7 +305,7 @@ function readSetting_(rows, columns) {
   const staff = pickStaffRows_(rows).map(({ name, cells }) => ({
     name,
     minDays: toCount_(cells[columns.staffSetting - 1] ?? ''),
-    canRepeatStreak: hasCircle_(cells[columns.staffSetting] ?? ''),
+    streakRule: parseStreakRule_(cells[columns.staffSetting] ?? ''),
   }));
   const limits = WEEKDAYS.map((label) => {
     const cells = rows.find((other) => (other[columns.limits - 1] ?? '').trim() === label) ?? [];
@@ -289,12 +315,18 @@ function readSetting_(rows, columns) {
   return { staff, limits };
 }
 
-// 最低出勤日数が0の人と、3連勤が月1回までの人は、空白にする
+// 前は「3連勤は何回でもOK」の人に「○」を付けていたので、「○」も「何回でもOK」として読む
+function parseStreakRule_(text) {
+  if (text.includes(STREAK_MARKS.none)) return 'none';
+  return text.includes('何回でも') || hasCircle_(text) ? 'repeat' : 'normal';
+}
+
+// 最低出勤日数が0の人と、3連勤のルールが通常（月に1回まで）の人は、空白にする
 function writeStaffSetting_(sheet, column, staff) {
   sheet.getRange(1, column, 1, STAFF_HEADERS.length).setValues([STAFF_HEADERS]).setFontWeight('bold');
   for (const { row, name } of readStaffRows_(sheet)) {
     const person = staff.find((other) => other.name === name);
-    if (person) sheet.getRange(row, column, 1, 2).setValues([[person.minDays || '', person.canRepeatStreak ? '○' : '']]);
+    if (person) sheet.getRange(row, column, 1, 2).setValues([[person.minDays || '', STREAK_MARKS[person.streakRule]]]);
   }
 }
 
@@ -308,8 +340,9 @@ function writeLimits_(sheet, column, limits) {
 // 全員休みの日を「2027/1/4」の形で下に並べる。その月の日付として読めないものは、消さずに最後に残す
 function writeClosedDays_(sheet, column, monthKey, closedDays) {
   const range = sheet.getRange(2, column, sheet.getMaxRows() - 1, 1);
+  const monthDateKeys = listDateKeys_(monthKey);
   const otherTexts = range.getDisplayValues().map(([text]) => text.trim())
-    .filter((text) => text && !toDateKey_(text).startsWith(monthKey));
+    .filter((text) => text && !monthDateKeys.includes(toDateKey_(text)));
   const lines = [...[...closedDays].sort().map(formatDate_), ...otherTexts];
 
   sheet.getRange(1, column).setValue(CLOSED_HEADER).setFontWeight('bold');
@@ -323,11 +356,11 @@ function writeClosedDays_(sheet, column, monthKey, closedDays) {
 function updateClosedColumns_(sheet, monthKey, allClosedDays) {
   const days = listDays_(monthKey);
   const [colors] = sheet.getRange(1, 2, 1, days.length).getBackgrounds();
-  days.forEach(({ day, dateKey }, index) => {
+  days.forEach(({ column, dateKey }, index) => {
     const isPainted = colors[index] === CLOSED_COLOR;
     const isClosed = allClosedDays.includes(dateKey);
     // null を渡すと、色が消える
-    if (isPainted !== isClosed) sheet.getRange(1, day + 1, sheet.getMaxRows(), 1).setBackground(isClosed ? CLOSED_COLOR : null);
+    if (isPainted !== isClosed) sheet.getRange(1, column, sheet.getMaxRows(), 1).setBackground(isClosed ? CLOSED_COLOR : null);
   });
 }
 
@@ -381,7 +414,7 @@ function addColumnsIfNeeded_(sheet, columnCount) {
 function updateMarks_(sheet, monthKey, getNextMark) {
   const days = listDays_(monthKey);
   for (const { row, name, cells } of readStaffRows_(sheet)) {
-    const texts = days.map(({ day }) => cells[day] ?? '');
+    const texts = days.map(({ column }) => cells[column - 1] ?? '');
     const nextTexts = texts.map((text, index) => {
       const mark = parseMark_(text);
       const nextMark = getNextMark(name, days[index].dateKey, mark);
@@ -447,17 +480,32 @@ function formatDate_(dateKey) {
   return dateKey.split('-').map(Number).join('/');
 }
 
-function getPreviousMonthKey_(monthKey) {
-  const [year, month] = monthKey.split('-').map(Number);
-  return month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, '0')}`;
-}
-
+// その月の表に入る日付を全部並べる。週の途中で切らないので、前後の月の日も入る（2026年12月は 11/29〜1/2）
+// column は月のシートの列の番号、header はその列の見出し。ほかの月の日だけ「11/29 日」の形にする
 function listDays_(monthKey) {
   const [year, month] = monthKey.split('-').map(Number);
-  const lastDay = new Date(year, month, 0).getDate();
-  return Array.from({ length: lastDay }, (_, index) => ({
-    day: index + 1,
-    dateKey: `${monthKey}-${String(index + 1).padStart(2, '0')}`,
-    weekday: new Date(year, month - 1, index + 1).getDay(),
-  }));
+  const days = [];
+  const date = new Date(year, month - 1, getStartDay_(year, month));
+  const lastDate = new Date(year, month, getStartDay_(year, month + 1) - 1);
+  for (; date <= lastDate; date.setDate(date.getDate() + 1)) {
+    const [dateMonth, day, weekday] = [date.getMonth() + 1, date.getDate(), date.getDay()];
+    days.push({
+      column: days.length + 2,
+      dateKey: [date.getFullYear(), dateMonth, day].map((number) => String(number).padStart(2, '0')).join('-'),
+      weekday,
+      header: `${dateMonth === month ? '' : `${dateMonth}/`}${day} ${WEEKDAYS[weekday]}`,
+    });
+  }
+  return days;
+}
+
+function listDateKeys_(monthKey) {
+  return listDays_(monthKey).map(({ dateKey }) => dateKey);
+}
+
+// その月の表が始まる日曜が何日かを返す。index.html の getStartDay と同じ計算なので、変えるときは両方を直す
+// 2つの月にまたがる週は、日曜から土曜の7日のうち、日数が多いほうの月に入れる。これは、真ん中の水曜がある月と同じになる
+function getStartDay_(year, month) {
+  const firstWednesday = 1 + (10 - new Date(year, month - 1, 1).getDay()) % 7;
+  return firstWednesday - 3;
 }
