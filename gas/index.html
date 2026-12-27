@@ -303,6 +303,8 @@ th.total, td.total { min-width: 48px; background: var(--soft); }
   font-size: 17px;
 }
 .mark.requested { font-size: 13px; font-weight: 700; }
+/* ○ が目立つように、「休」は小さく灰色にする */
+.mark.off, td.off { color: var(--sub); font-size: 12px; }
 .mark.triple { background: var(--triple); }
 .mark.bad { background: var(--bad) !important; color: var(--bad-ink); font-weight: 700; }
 td.bad, td.total.bad { background: var(--bad); color: var(--bad-ink); font-weight: 700; }
@@ -532,7 +534,7 @@ th.name.is-unsubmitted { padding-right: 30px; background: var(--alert); }
     </div>
     <div class="table-wrap" id="shift-table-wrap"><table id="shift-table"></table></div>
     <div class="legend">
-      <span><i style="background:var(--closed)"></i>休み</span>
+      <span><i style="background:var(--closed)"></i>全員休み</span>
       <span data-editing-only><i style="background:var(--off)"></i>希望休</span>
       <span data-editing-only><i style="background:var(--paid)"></i>有給</span>
       <span><i style="background:var(--triple)"></i>3連勤</span>
@@ -581,7 +583,7 @@ th.name.is-unsubmitted { padding-right: 30px; background: var(--alert); }
       </div>
       <div class="rule">
         <h3>⑤ 3連勤は月に1人1回まで</h3>
-        <p class="note">1回までなら入れますが、3連勤はできるだけ少なくします。下の「スタッフ」で「3連勤は何回でもOK」にした人だけは、2回以上入ることがあります。</p>
+        <p class="note">1回までなら入れますが、3連勤はできるだけ少なくします。入れるときは、忙しい月火水をなるべく避けて、木金土を優先します。下の「スタッフ」で「3連勤は何回でもOK」にした人だけは、2回以上入ることがあります。</p>
       </div>
       <div class="rule">
         <h3>⑥ 1人ずつの最低出勤日数を守る</h3>
@@ -643,16 +645,20 @@ const MAX_STREAK = 3;
 const LONG_STREAK = 3;
 const MAX_LONG_STREAKS_PER_MONTH = 1;
 
+// ルール⑤ 忙しい曜日（月火水）。3連勤を入れるときは、この曜日が少ない並び（木金土など）を優先する
+const BUSY_WEEKDAYS = [1, 2, 3];
+
 // ルール③⑤⑥⑦ 自動作成で、案の悪さを点数にするときの重さ。数字が大きいものほど先に守る
-// 下限より少ない人数、足りない出勤日数、上限より多い人数、下限より多い人数、出勤日数のばらつき、3連勤の回数の順
-const PENALTY = { belowMin: 100000, lackingDays: 100000, overMax: 1000, aboveMin: 50, unevenDays: 10, longStreak: 1 };
+// 下限より少ない人数、足りない出勤日数、上限より多い人数、下限より多い人数、出勤日数のばらつき、3連勤の回数、3連勤に入っている忙しい曜日の日数の順
+const PENALTY = { belowMin: 100000, lackingDays: 100000, overMax: 1000, aboveMin: 50, unevenDays: 10, longStreak: 1, busyStreakDay: 1 };
 
 // 自動作成で、マスを変えてみる回数。増やすと良い案が見つかりやすくなり、そのぶん時間がかかる
 const AUTO_TRIALS = 120000;
 
 // 自動作成で、悪くなる変え方をどのくらい許すか。行き詰まらないように、大きい値から始めて小さくしていく
 // start が小さいと、最低出勤日数を限界まで多くしたときに1日足りない案になりやすい（PENALTY を変えたら見直す）
-const AUTO_TOLERANCE = { start: 30000, end: 1 };
+// end が大きいと、点数の小さい3連勤のルール（⑤）が最後まで守られにくい
+const AUTO_TOLERANCE = { start: 30000, end: 0.1 };
 
 // 日付を「2027-01-05」の形にする
 function toDateKey(year, month, day) {
@@ -786,14 +792,19 @@ function createPlanPerson({ minDays, canRepeatStreak }, days, requests, streakBe
   };
 }
 
-// 変えるマスを選ぶ。1マスだけ変えるか、同じ日の人を入れ替えるか、同じ人の日を入れ替える
+// 変えるマスを選ぶ。1マスだけ変えるか、同じ日の人を入れ替えるか、同じ人の日を入れ替えるか、2人の間で2日分を交換する
+// 2日分の交換がないと、人数と出勤日数を変えずに3連勤の曜日だけを移せず、ルール⑤がほとんど効かない
 function pickCells(people, dayIndexes) {
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  const isWorking = ({ person, dayIndex }) => person.worked[dayIndex];
   const cell = { person: pick(people), dayIndex: pick(dayIndexes) };
-  const others = [null, { ...cell, person: pick(people) }, { ...cell, dayIndex: pick(dayIndexes) }];
-  const other = pick(others);
-  const isSwap = other && other.person.worked[other.dayIndex] !== cell.person.worked[cell.dayIndex];
-  return isSwap ? [cell, other] : [cell];
+  const otherPerson = { ...cell, person: pick(people) };
+  const otherDay = { ...cell, dayIndex: pick(dayIndexes) };
+  const otherBoth = { person: otherPerson.person, dayIndex: otherDay.dayIndex };
+
+  const others = pick([[], [otherPerson], [otherDay], [otherPerson, otherDay, otherBoth]]);
+  const isSwap = others.every((other) => (isWorking(other) === isWorking(cell)) === (other === otherBoth));
+  return isSwap ? [cell, ...others] : [cell];
 }
 
 function flipCells(cells) {
@@ -828,17 +839,25 @@ function calculatePenalty(people, days) {
   people.forEach(({ minDays, worked, streakBefore }, index) => {
     penalty += Math.max(0, minDays - loads[index]) * PENALTY.lackingDays;
     penalty += (loads[index] - average) ** 2 * PENALTY.unevenDays;
-    penalty += countLongStreaks(worked, streakBefore) * PENALTY.longStreak;
+    penalty += calculateStreakPenalty(worked, streakBefore, days);
   });
   return penalty;
 }
 
-function countLongStreaks(worked, streakBefore) {
+// ルール⑤ 1人分の3連勤を点数にする。忙しい曜日が多く入っている3連勤ほど、点数を大きくする
+function calculateStreakPenalty(worked, streakBefore, days) {
   let streak = streakBefore;
-  return worked.filter((isWorking) => {
+  let penalty = 0;
+  worked.forEach((isWorking, dayIndex) => {
     streak = isWorking ? streak + 1 : 0;
-    return streak === LONG_STREAK;
-  }).length;
+    if (streak === LONG_STREAK) penalty += PENALTY.longStreak + countBusyStreakDays(days[dayIndex].weekday) * PENALTY.busyStreakDay;
+  });
+  return penalty;
+}
+
+function countBusyStreakDays(lastWeekday) {
+  const weekdays = Array.from({ length: LONG_STREAK }, (_, index) => (lastWeekday - index + 7) % 7);
+  return weekdays.filter((weekday) => BUSY_WEEKDAYS.includes(weekday)).length;
 }
 </script>
 
@@ -1407,22 +1426,25 @@ function createStaffCells({ name, minDays, canRepeatStreak }, days) {
     for (const key of keys) streakTypes[key] = type;
   }
 
+  // まだシフトがない月は、全員が休みに見えないように空白にする
+  const offMark = hasAnyShift(days) ? '休' : '';
   const cells = days.map(({ day, key, isClosed }) => {
     const isWorking = Boolean(worked[key]);
     // 全員休みにする前に入れた出勤だけは、消せるように残す
-    if (isClosed && !isWorking) return createElement('td', { className: 'is-closed' });
+    if (isClosed && !isWorking) return createElement('td', { className: 'is-closed off', textContent: offMark });
 
     const request = isClosed ? null : requests[key];
     const classes = [
       isClosed && 'bad',
       request && `is-${request}`,
       request && !isWorking && 'requested',
+      !request && !isWorking && 'off',
       streakTypes[key] && (streakTypes[key] === 'allowed' ? 'triple' : 'bad'),
       request && isWorking && 'bad',
     ];
     const mark = createElement(view.isEditing ? 'button' : 'div', {
       className: ['mark', ...classes].filter(Boolean).join(' '),
-      textContent: isWorking ? '○' : { off: '希', paid: '有' }[request] ?? '',
+      textContent: isWorking ? '○' : { off: '希', paid: '有' }[request] ?? offMark,
     });
     if (view.isEditing) {
       const status = [isWorking && '出勤', REQUEST_LABELS[request]].filter(Boolean).join('、') || '休み';
