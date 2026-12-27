@@ -40,7 +40,7 @@ const RELOAD_MESSAGE = 'ページを開き直して、もう一度やってく�
 // アプリの URL を開いたときに画面を返す。viewport は index.html に書いても効かないので、ここで付ける
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('index')
-    .setTitle('シフト管理')
+    .setTitle('シフト表')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 

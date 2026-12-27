@@ -2,8 +2,12 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<script>
+// ★ 職場の名前 ★　下の ' と ' の間を書きかえると、画面の上に「〇〇のシフト表」と出る。' は消さない
+const WORKPLACE_NAME = '（職場の名前）';
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>シフト管理</title>
+<title>シフト表</title>
 <style>
 :root {
   color-scheme: light;
@@ -447,7 +451,7 @@ th.name.is-unsubmitted { padding-right: 30px; background: var(--alert); }
 <header>
   <div class="app-bar">
     <div class="header-inner">
-      <strong>（職場の名前）の<wbr>シフト管理</strong>
+      <strong><span id="workplace-name"></span>の<wbr>シフト表</strong>
       <button class="open-request push-right" id="open-request">
         <svg class="line-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4 18-7z"/></svg>
         希望を出す
@@ -2079,6 +2083,8 @@ window.onbeforeunload = (event) => {
 };
 
 startApp();
+// 職場の名前の書きかえを間違えても、アプリは動くように、最後に入れる
+$('workplace-name').textContent = WORKPLACE_NAME;
 </script>
 </body>
 </html>
